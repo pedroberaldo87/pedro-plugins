@@ -1,26 +1,128 @@
+<div align="center">
+
 # pedro-plugins
 
-Marketplace público de plugins para [Claude Code](https://code.claude.com/docs/en/overview): skills, hooks e automações em Markdown, Bash e Python, para quem usa o Claude Code no dia a dia e quer instalar só o que precisa.
+### Claude Code que lembra, planeja e mostra o trabalho.
+
+Sessões que sobrevivem ao `/clear`. Planos que você aprova antes de uma linha ser escrita. Revisão que para por severidade, não por cansaço.<br>
+E paredes de texto no terminal viram páginas que dá para ler.
 
 [English](README.md) · **Português**
 
-[![portability](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml/badge.svg)](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml)
-![Plataformas: macOS, Linux e Windows](https://img.shields.io/badge/plataformas-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-informational)
-![Roda no Claude Code](https://img.shields.io/badge/roda%20no-Claude%20Code-blueviolet)
-[![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/pedroberaldo87/pedro-plugins?style=for-the-badge&logo=github)](https://github.com/pedroberaldo87/pedro-plugins/stargazers)
+[![portability](https://img.shields.io/github/actions/workflow/status/pedroberaldo87/pedro-plugins/portability.yml?branch=main&style=for-the-badge&label=CI%20macOS%20%C2%B7%20Linux%20%C2%B7%20Windows)](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml)
+![Roda no Claude Code](https://img.shields.io/badge/roda%20no-Claude%20Code-blueviolet?style=for-the-badge)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-Monorepo: cada subdiretório de `plugins/` é um plugin independente, distribuído pelo catálogo `.claude-plugin/marketplace.json`.
+[Por onde começar](#por-onde-começar) · [Vitrine](#vitrine) · [Instalação](#instalação) · [Todos os plugins](#plugins) · [Como funciona](#como-funciona)
+
+**Se algum plugin daqui te poupa tempo, uma estrela no repositório ajuda outras pessoas a encontrá-lo.**
+
+</div>
+
+![Capa do pedro-plugins: uma bancada de nogueira vista de cima com um cartão escrito pedro-plugins, Plugins for Claude Code, e quatro ferramentas de latão etiquetadas plan, review, ship e inspect, o carimbo ao lado de uma marca APPROVED](assets/cover.jpg)
 
 **26 plugins · Markdown + Shell + Python · sem build, sem package manager.**
 
 Os 26 plugins somam **38 skills** — 20 trazem uma só, `visual` traz duas, `2op` traz três, `project-skills` traz treze, e `graphify-guard`, `vision` e `dual-git` não trazem nenhuma.
 
-Este é um repositório de ferramentas, sem interface gráfica, então não há screenshot. A instalação é um comando no terminal:
+Monorepo: cada subdiretório de `plugins/` é um plugin independente, distribuído pelo catálogo `.claude-plugin/marketplace.json`.
+
+## Por onde começar
+
+Adicione o marketplace uma vez e escolha um ponto de partida:
 
 ```console
 $ claude plugin marketplace add pedroberaldo87/pedro-plugins
-$ claude plugin install handoff@pedro-plugins
 ```
+
+| Se você quer… | Instale | Depois |
+|:---|:---|:---|
+| Parar de perder o fio quando o contexto enche ou você dá `/clear` | `claude plugin install handoff@pedro-plugins`<br>`claude plugin install context-guard@pedro-plugins` | `/handoff` salva a sessão; numa sessão nova, `/handoff` retoma. O `context-guard` avisa a hora. |
+| Ler plano e diagnóstico como página, não como parede de texto | `claude plugin install visual@pedro-plugins` | `/visual` em qualquer coisa longa; o plano abre sozinho quando você sai do modo de plano. |
+| Levar um projeto da ideia ao código revisado, com acordos escritos | `claude plugin install project-skills@pedro-plugins` | `/start` para conceber, `/plan` para planejar, `/sprint` para executar, `/qa-loop` para revisar. |
+
+O resto está em [Todos os plugins](#plugins).
+
+## Vitrine
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/visual-plan.png" alt="Um plano desenhado pelo visual como página escura: três fases de um app de receitas de exemplo, passos feitos mostrando o comando e o resultado que os provaram, um em andamento e o resto em aberto" width="100%">
+</p>
+<h3><code>visual</code> · plano como página</h3>
+<p>O plano vira uma página que dá para ler, e um passo só fica verde com prova.</p>
+<ul><li>Cada tique carrega a evidência que o fechou</li><li>Abre sozinho quando você sai do modo de plano</li></ul>
+<p><kbd>Visual</kbd> <kbd>Hook</kbd></p>
+</td>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/andamento.png" alt="O comando /andamento imprimindo o mesmo plano como árvore no terminal: fases com contagem, passos feitos, em andamento ou abertos" width="100%">
+</p>
+<h3><code>/andamento</code> · onde o plano está</h3>
+<p>O mesmo plano, como árvore, direto no terminal.</p>
+<ul><li>Sobrevive ao <code>/clear</code> e ao handoff</li><li>Lê do disco e não pergunta nada a ninguém</li></ul>
+<p><kbd>CLI</kbd></p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/archify.png" alt="Um diagrama de arquitetura do archify para um app de receitas de exemplo: navegador, web app, API, autenticação, Postgres, índice de busca, fila, worker de imagem e armazenamento de fotos, com setas rotuladas" width="100%">
+</p>
+<h3><code>archify</code> · diagrama explorável</h3>
+<p>Diagramas de arquitetura, fluxo e sequência num único HTML.</p>
+<ul><li>Visitas guiadas, prévia de rota, busca e foco</li><li>Exporta para PNG, SVG ou WebM</li></ul>
+<p><kbd>Visual</kbd> <kbd>Terceiro</kbd></p>
+</td>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/slides.png" alt="Um slide de um deck feito pelo slides: o título Search got fast e uma métrica grande indo de 820ms para 90ms" width="100%">
+</p>
+<h3><code>slides</code> · roteiro vira deck</h3>
+<p>Um roteiro em markdown vira uma apresentação de um arquivo só.</p>
+<ul><li>Nunca inventa frase que não está no seu roteiro</li><li>Temas, letra grande, navegação pelas setas</li></ul>
+<p><kbd>Visual</kbd></p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/sec.png" alt="O relatório do sec num projeto de exemplo: uma GitHub Action maliciosa para remover já, quatro pacotes com falha conhecida para atualizar, cada um com o conserto e os ids do alerta, e uma caixa de marcar por item" width="100%">
+</p>
+<h3><code>sec</code> · cadeia de suprimentos</h3>
+<p>Lockfiles, actions e servidores MCP contra bases públicas de vulnerabilidade.</p>
+<ul><li>Envenenado, falha conhecida, porta aberta e desatualizado, separados</li><li>Fonte que não respondeu sai como NÃO VERIFICADO, nunca verde</li></ul>
+<p><kbd>Visual</kbd> <kbd>Rede</kbd></p>
+</td>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/branches.png" alt="O relatório do branches num repositório de exemplo: três branches seguras para apagar porque o conteúdo já está no tronco, duas invisíveis ao git branch --merged, e três com commits que só existem nelas" width="100%">
+</p>
+<h3><code>branches</code> · o que dá para apagar</h3>
+<p>Quais branches dá para apagar, julgado pelo conteúdo, não pelo id do commit.</p>
+<ul><li>Pega squash e rebase que o <code>git branch --merged</code> não vê</li><li>Cria uma tag de resgate antes de apagar</li></ul>
+<p><kbd>Visual</kbd> <kbd>Hook</kbd></p>
+</td>
+</tr>
+</table>
+
+## Sobre
+
+| O pedro-plugins faz | O pedro-plugins não faz |
+|:---|:---|
+| Deixa você instalar um plugin por vez; cada um se sustenta sozinho | Precisa de build, de package manager ou de servidor próprio |
+| Cobra as regras com hooks e programas que recusam, não só com prosa que pede | Manda nada para lugar nenhum por conta própria: só o `sec` (bases públicas de vulnerabilidade) e o `vision` (o servidor que você apontar) saem da máquina, além dos comandos `git` e `gh` que você pedir |
+| Roda em macOS, Linux e Windows, com CI nos três | Mexe no seu `~/.claude/CLAUDE.md` global, exceto pelo `/bootstrap:setup`, que guarda backup datado |
+| Guarda o estado fora da pasta do plugin (`~/.claude/`, ou a pasta temporária, por sessão) | |
 
 ---
 
@@ -57,7 +159,7 @@ $ claude plugin install handoff@pedro-plugins
 
 ## Funcionalidades
 
-- **Instalação à la carte:** 25 plugins independentes; instale só os que quiser.
+- **Instalação à la carte:** todo plugin é independente; instale só os que quiser.
 - **Ciclo de projeto (`project-skills`):** concepção, plano, execução autônoma, revisão por severidade e documentação.
 - **Continuidade de sessão:** `handoff`, `context-guard` e `intent-guard` preservam o que importa entre sessões.
 - **Revisão e segunda opinião:** `grill-me`, `2op`, `gauntlet`, `improve-workflow`, `vistoria`.
@@ -190,7 +292,7 @@ Um vem **desligado de fábrica** na receita do `bootstrap` e você liga se quise
 `graphify-guard` (precisa de um binário externo, veja acima).
 Ligar: `claude plugin enable <nome>@pedro-plugins`.
 
-Dezenove plugins trazem **uma** skill cada (no `lixeiro` ela se chama `/faxina`). Três não trazem
+No `lixeiro` a skill se chama `/faxina`. Três plugins não trazem
 nenhuma — `graphify-guard` só tem hooks, `vision` só tem a ferramenta
 `see_image` e `dual-git` só tem comandos (`devgit`, `devgit-trava`, `devgit-iniciar`, `devgit-voltar`) e um aviso de início de sessão. `visual` traz duas e `2op` traz três. E `project-skills` traz treze, por isso ganha
 seção própria logo abaixo.

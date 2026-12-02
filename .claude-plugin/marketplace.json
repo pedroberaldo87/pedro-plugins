@@ -1,7 +1,7 @@
 {
   "name": "pedro-plugins",
   "metadata": {
-    "description": "Marketplace pessoal: 24 plugins (skills, hooks e automações) para Claude Code."
+    "description": "Claude Code plugins for session continuity, project lifecycle, review, visual output and supply-chain checks."
   },
   "owner": {
     "name": "pedroberaldo87",
