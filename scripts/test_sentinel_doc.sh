@@ -99,3 +99,31 @@ le "$P" "$P/docs/a.md" >/dev/null
 negada "$P" && echo "ok   prosa em docs/ não libera quando a casa é outra" || { echo "FAIL prosa fora da casa liberou"; exit 1; }
 le "$P" "$P/.claude/docs/f.md" >/dev/null  # casa-ok: fixture de teste, o literal e o dado do caso
 negada "$P" && { echo "FAIL ler a casa velha não liberou"; exit 1; } || echo "ok   casa velha segue liberando"
+
+# ── Issue #7: no Windows o caminho chega com barra invertida (C:\Users\…), e o guarda
+# lê o cwd enquanto a leitura lê o file_path. Sem trocar \ por / nas duas pontas, a
+# leitura não grava a marca, ou grava sob uma chave que o guarda nunca procura — e a
+# busca fica trancada a sessão inteira. Aqui o caminho real é reescrito com \.
+win() { printf '%s' "$1" | tr / '\\'; }
+jesc() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
+le_raw() { printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' "$S" "$(jesc "$1")" "$(jesc "$2")" | bash "$R" >/dev/null 2>&1; }
+negada_raw() {
+  printf '{"tool_name":"Grep","session_id":"%s","cwd":"%s","tool_input":{"path":"%s"}}' "$S" "$(jesc "$1")" "$(jesc "$1")" | bash "$H" \
+    | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny'
+}
+
+# 9) tudo com barra invertida: o guarda nega antes, e ler a doc libera
+P=$(novo_projeto); WP=$(win "$P")
+negada_raw "$WP" && echo "ok   cwd com \\ : busca negada antes de ler" || { echo "FAIL cwd com \\ : guarda não reconheceu o projeto"; exit 1; }
+le_raw "$WP" "$WP\\docs\\a.md"
+negada_raw "$WP" && { echo "FAIL ler a doc com \\ não liberou a busca (issue #7)"; exit 1; } || echo "ok   ler a doc com \\ libera a busca"
+
+# 10) leitura com \ e guarda com / (os dois lados chegam com grafias diferentes)
+P=$(novo_projeto); WP=$(win "$P")
+le_raw "$P" "$WP\\docs\\a.md"
+negada_raw "$P" && { echo "FAIL leitura com \\ não liberou o guarda com /"; exit 1; } || echo "ok   leitura com \\ libera o guarda com /"
+
+# 11) leitura com / e guarda com \ (o PHASH das duas pontas tem que bater)
+P=$(novo_projeto); WP=$(win "$P")
+le_raw "$P" "$P/docs/a.md"
+negada_raw "$WP" && { echo "FAIL guarda com \\ não achou a marca gravada com /"; exit 1; } || echo "ok   guarda com \\ acha a marca gravada com /"

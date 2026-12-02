@@ -1,26 +1,147 @@
+<div align="center">
+
 # pedro-plugins
 
-A public marketplace of plugins for [Claude Code](https://code.claude.com/docs/en/overview): skills, hooks and automations written in Markdown, Bash and Python, for people who use Claude Code every day and want to install only what they need.
+### Claude Code that remembers, plans, and shows its work.
+
+Sessions that survive `/clear`. Plans you approve before a line is written. Reviews that stop on severity, not on fatigue.<br>
+And walls of terminal text turned into pages you can actually read.
 
 **English** · [Português](README.pt-BR.md)
 
-[![portability](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml/badge.svg)](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml)
-![Platforms: macOS, Linux and Windows](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-informational)
-![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-blueviolet)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/pedroberaldo87/pedro-plugins?style=for-the-badge&logo=github)](https://github.com/pedroberaldo87/pedro-plugins/stargazers)
+[![portability](https://img.shields.io/github/actions/workflow/status/pedroberaldo87/pedro-plugins/portability.yml?branch=main&style=for-the-badge&label=CI%20macOS%20%C2%B7%20Linux%20%C2%B7%20Windows)](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml)
+![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-blueviolet?style=for-the-badge)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-A monorepo: each subdirectory of `plugins/` is an independent plugin, distributed through the `.claude-plugin/marketplace.json` catalog.
+[Start here](#start-here) · [Showcase](#showcase) · [Installation](#installation) · [All plugins](#usage-the-plugins) · [How it works](#how-it-works)
+
+**If a plugin here saves you time, a star on this repository helps other people find it.**
+
+</div>
+
+![pedro-plugins cover: a walnut workbench seen from above with a paper card reading pedro-plugins, Plugins for Claude Code, and four brass tools tagged plan, review, ship and inspect, the stamp beside an APPROVED imprint](assets/cover.jpg)
 
 **26 plugins · Markdown + Shell + Python · no build step, no package manager.**
 
 The 26 plugins add up to **38 skills** — 20 ship exactly one, `visual` ships two, `2op` ships three, `project-skills` ships thirteen, and `graphify-guard`, `vision` and `dual-git` ship none.
 
-This is a command-line toolkit with no graphical interface, so there is no screenshot. Installing is two commands in a terminal:
+A monorepo: each subdirectory of `plugins/` is an independent plugin, distributed through the `.claude-plugin/marketplace.json` catalog.
+
+## Start here
+
+Add the marketplace once, then pick a starting point:
 
 ```console
 $ claude plugin marketplace add pedroberaldo87/pedro-plugins
-$ claude plugin install handoff@pedro-plugins
 ```
+
+**Stop losing the thread when the context fills up or you `/clear`**
+
+```console
+$ claude plugin install handoff@pedro-plugins
+$ claude plugin install context-guard@pedro-plugins
+```
+
+`/handoff` saves the session; in a fresh session, `/handoff` picks it back up. `context-guard` tells you when it is time.
+
+**Read plans and diagnoses as a page instead of a wall of text**
+
+```console
+$ claude plugin install visual@pedro-plugins
+```
+
+`/visual` on anything long; plans open on their own when you leave plan mode.
+
+**Take a project from idea to reviewed code, with written agreements**
+
+```console
+$ claude plugin install project-skills@pedro-plugins
+```
+
+`/start` to conceive, `/plan` to plan, `/sprint` to execute, `/qa-loop` to review.
+
+Everything else is in [All plugins](#usage-the-plugins). Commands, trigger phrases and skill text are in Portuguese; this README is not.
+
+## Showcase
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/visual-plan.png" alt="A plan rendered by visual as a dark page: three phases of a sample recipe app, finished steps each showing the command and result that proved them, one step in progress and the rest open" width="100%">
+</p>
+<h3><code>visual</code> · plans as pages</h3>
+<p>A plan becomes a page you can read, and a step only turns green with proof.</p>
+<ul><li>Every tick carries the evidence that closed it</li><li>Opens on its own when you leave plan mode</li></ul>
+<p><kbd>Visual</kbd> <kbd>Hook</kbd></p>
+</td>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/andamento.png" alt="The /andamento command printing the same plan as a tree in the terminal: phases with counts, steps marked done, in progress or open" width="100%">
+</p>
+<h3><code>/andamento</code> · where the plan stands</h3>
+<p>The same plan, as a tree, right in the terminal.</p>
+<ul><li>Survives <code>/clear</code> and the handoff</li><li>Reads from disk, asks nobody anything</li></ul>
+<p><kbd>CLI</kbd></p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/archify.png" alt="An archify architecture diagram of a sample recipe app: browser, web app, API, auth, Postgres, search index, job queue, image worker and photo store, with labelled arrows inside a cloud region" width="100%">
+</p>
+<h3><code>archify</code> · diagrams you can explore</h3>
+<p>Architecture, flow and sequence diagrams as one HTML file.</p>
+<ul><li>Guided views, route preview, search and focus</li><li>Export to PNG, SVG or WebM</li></ul>
+<p><kbd>Visual</kbd> <kbd>Third-party</kbd></p>
+</td>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/slides.png" alt="A slide from a deck made by slides: the title Search got fast and a large metric going from 820ms to 90ms" width="100%">
+</p>
+<h3><code>slides</code> · outline to deck</h3>
+<p>A markdown outline becomes a single-file keynote-grade deck.</p>
+<ul><li>Never invents a sentence that is not in your outline</li><li>Themes, large type, arrow-key navigation</li></ul>
+<p><kbd>Visual</kbd></p>
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/sec.png" alt="The sec report on a sample project: one malicious GitHub Action to remove now, four packages with known flaws to update, each with the fix and the advisory ids, and a checkbox per item" width="100%">
+</p>
+<h3><code>sec</code> · supply-chain check</h3>
+<p>Your lockfiles, actions and MCP servers against public vulnerability databases.</p>
+<ul><li>Poisoned, known flaw, open door and outdated, kept apart</li><li>A source that did not answer says NOT VERIFIED, never green</li></ul>
+<p><kbd>Visual</kbd> <kbd>Network</kbd></p>
+</td>
+<td width="50%" valign="top">
+<p align="center">
+<img src="docs/screenshots/branches.png" alt="The branches report on a sample repository: three branches safe to delete because their content is already in main, two of them invisible to git branch --merged, and three with commits that exist only there" width="100%">
+</p>
+<h3><code>branches</code> · what can go</h3>
+<p>Which branches are safe to delete, judged by content, not by commit id.</p>
+<ul><li>Catches squash and rebase merges that <code>git branch --merged</code> misses</li><li>Tags a rescue point before deleting anything</li></ul>
+<p><kbd>Visual</kbd> <kbd>Hook</kbd></p>
+</td>
+</tr>
+</table>
+
+## About
+
+| pedro-plugins does | pedro-plugins does not |
+|:---|:---|
+| Let you install one plugin at a time; each one stands on its own | Need a build step, a package manager or a server of its own |
+| Enforce its rules with hooks and programs that refuse, not only with prose that asks | Translate the skills: commands, trigger phrases and skill text are in Portuguese |
+| Run on macOS, Linux and Windows, with CI on all three | Send anything anywhere on its own: only `sec` (public vulnerability databases) and `vision` (the server you point it at) call out, plus the `git` and `gh` commands you ask for |
+| Keep its state outside the plugin folder (`~/.claude/`, or the temp folder, per session) | Touch your global `~/.claude/CLAUDE.md`, except through `/bootstrap:setup`, which keeps a dated backup |
 
 ---
 
@@ -57,11 +178,11 @@ $ claude plugin install handoff@pedro-plugins
 
 ## Features
 
-- **Pick and choose:** 25 independent plugins; install only the ones you want.
+- **Pick and choose:** every plugin is independent; install only the ones you want.
 - **Project lifecycle (`project-skills`):** concept, plan, autonomous execution, severity-based review and documentation.
 - **Session continuity:** `handoff`, `context-guard` and `intent-guard` keep what matters across sessions.
-- **Review and second opinions:** `grill-me`, `2op`, `gauntlet`, `improve-workflow`, `vistoria`.
-- **Development hygiene:** `ship`, `pr-externo`, `branches`, `lixeiro`, `fallow`, `guardrails`, `sec` (supply chain) and `dual-git` (private repository for internal docs).
+- **Review and second opinions:** `grill-me`, `2op`, `gauntlet`, `improve-workflow`, `vistoria` (*inspection*).
+- **Development hygiene:** `ship`, `pr-externo` (*external PR*), `branches`, `lixeiro` (*the garbage collector*), `fallow`, `guardrails`, `sec` (supply chain) and `dual-git` (private repository for internal docs).
 - **Visual output:** `visual`, `archify` and `slides` produce interactive HTML, diagrams and slide decks.
 - **New machine in one command:** `bootstrap` installs marketplaces and plugins and applies the versioned global configuration.
 - **No build step:** Markdown, Bash and standard-library Python (the `visual` daemon uses Node).
@@ -190,7 +311,7 @@ One ships **disabled by default** in the `bootstrap` recipe and you enable it if
 `graphify-guard` (it needs an external binary, see above).
 Enable: `claude plugin enable <name>@pedro-plugins`.
 
-Nineteen plugins ship **one** skill each (in `lixeiro` it is called `/faxina`). Three ship none —
+In `lixeiro` the skill is called `/faxina` (*the cleanup*). Three plugins ship none —
 `graphify-guard` only has hooks, `vision` only has the `see_image` tool and `dual-git` only has commands (`devgit`, `devgit-trava`, `devgit-iniciar`, `devgit-voltar`) and a session-start notice. `visual` ships two
 and `2op` ships three. And `project-skills` ships thirteen, so it gets its own section right below.
 
