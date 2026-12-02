@@ -36,11 +36,30 @@ Add the marketplace once, then pick a starting point:
 $ claude plugin marketplace add pedroberaldo87/pedro-plugins
 ```
 
-| If you want to… | Install | Then |
-|:---|:---|:---|
-| Stop losing the thread when the context fills up or you `/clear` | `claude plugin install handoff@pedro-plugins`<br>`claude plugin install context-guard@pedro-plugins` | `/handoff` saves the session; in a fresh session, `/handoff` picks it back up. `context-guard` tells you when it is time. |
-| Read plans and diagnoses as a page instead of a wall of text | `claude plugin install visual@pedro-plugins` | `/visual` on anything long; plans open on their own when you leave plan mode. |
-| Take a project from idea to reviewed code with written agreements | `claude plugin install project-skills@pedro-plugins` | `/start` to conceive, `/plan` to plan, `/sprint` to execute, `/qa-loop` to review. |
+**Stop losing the thread when the context fills up or you `/clear`**
+
+```console
+$ claude plugin install handoff@pedro-plugins
+$ claude plugin install context-guard@pedro-plugins
+```
+
+`/handoff` saves the session; in a fresh session, `/handoff` picks it back up. `context-guard` tells you when it is time.
+
+**Read plans and diagnoses as a page instead of a wall of text**
+
+```console
+$ claude plugin install visual@pedro-plugins
+```
+
+`/visual` on anything long; plans open on their own when you leave plan mode.
+
+**Take a project from idea to reviewed code, with written agreements**
+
+```console
+$ claude plugin install project-skills@pedro-plugins
+```
+
+`/start` to conceive, `/plan` to plan, `/sprint` to execute, `/qa-loop` to review.
 
 Everything else is in [All plugins](#usage-the-plugins). Commands, trigger phrases and skill text are in Portuguese; this README is not.
 

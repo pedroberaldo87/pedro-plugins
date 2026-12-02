@@ -14,7 +14,7 @@ E paredes de texto no terminal viram páginas que dá para ler.
 ![Roda no Claude Code](https://img.shields.io/badge/roda%20no-Claude%20Code-blueviolet?style=for-the-badge)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-[Por onde começar](#por-onde-começar) · [Vitrine](#vitrine) · [Instalação](#instalação) · [Todos os plugins](#plugins) · [Como funciona](#como-funciona)
+[Por onde começar](#por-onde-começar) · [Vitrine](#vitrine) · [Instalação](#instalação) · [Todos os plugins](#uso-os-plugins) · [Como funciona](#como-funciona)
 
 **Se algum plugin daqui te poupa tempo, uma estrela no repositório ajuda outras pessoas a encontrá-lo.**
 
@@ -36,13 +36,32 @@ Adicione o marketplace uma vez e escolha um ponto de partida:
 $ claude plugin marketplace add pedroberaldo87/pedro-plugins
 ```
 
-| Se você quer… | Instale | Depois |
-|:---|:---|:---|
-| Parar de perder o fio quando o contexto enche ou você dá `/clear` | `claude plugin install handoff@pedro-plugins`<br>`claude plugin install context-guard@pedro-plugins` | `/handoff` salva a sessão; numa sessão nova, `/handoff` retoma. O `context-guard` avisa a hora. |
-| Ler plano e diagnóstico como página, não como parede de texto | `claude plugin install visual@pedro-plugins` | `/visual` em qualquer coisa longa; o plano abre sozinho quando você sai do modo de plano. |
-| Levar um projeto da ideia ao código revisado, com acordos escritos | `claude plugin install project-skills@pedro-plugins` | `/start` para conceber, `/plan` para planejar, `/sprint` para executar, `/qa-loop` para revisar. |
+**Parar de perder o fio quando o contexto enche ou você dá `/clear`**
 
-O resto está em [Todos os plugins](#plugins).
+```console
+$ claude plugin install handoff@pedro-plugins
+$ claude plugin install context-guard@pedro-plugins
+```
+
+`/handoff` salva a sessão; numa sessão nova, `/handoff` retoma. O `context-guard` avisa a hora.
+
+**Ler plano e diagnóstico como página, não como parede de texto**
+
+```console
+$ claude plugin install visual@pedro-plugins
+```
+
+`/visual` em qualquer coisa longa; o plano abre sozinho quando você sai do modo de plano.
+
+**Levar um projeto da ideia ao código revisado, com acordos escritos**
+
+```console
+$ claude plugin install project-skills@pedro-plugins
+```
+
+`/start` para conceber, `/plan` para planejar, `/sprint` para executar, `/qa-loop` para revisar.
+
+O resto está em [Todos os plugins](#uso-os-plugins).
 
 ## Vitrine
 
