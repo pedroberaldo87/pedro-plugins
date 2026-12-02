@@ -29,10 +29,15 @@ FP=$(hj_campo "$INPUT" tool_input.file_path)
 [ -z "$FP" ] && exit 0
 CWD=$(hj_campo "$INPUT" cwd)
 [ -z "$CWD" ] && CWD="$PWD"
+# \ -> / nas DUAS grafias (issue #7): no Windows o caminho chega como C:\Users\…, os
+# padrões abaixo exigem / e o guarda faz a mesma troca no cwd dele — sem isso a marca
+# não é gravada, ou é gravada sob uma chave que o guarda nunca procura.
+FP=$(printf '%s' "$FP" | tr '\\' /)
+CWD=$(printf '%s' "$CWD" | tr '\\' /)
 # Normalize to ABSOLUTE — the guard derives PROJ absolute (find_doc_up/doc-detect),
 # so a relative file_path here would hash to a different PHASH and never resolve
 # the sentinel (guard would nudge forever).
-case "$FP" in /*) : ;; *) FP="$CWD/$FP" ;; esac
+case "$FP" in /*|[A-Za-z]:/*) : ;; *) FP="$CWD/$FP" ;; esac
 
 # Only a project-doc file resolves the guard. Derive the project dir so the
 # sentinel matches the one the guard checks. CLAUDE.md at project ROOT (Claude

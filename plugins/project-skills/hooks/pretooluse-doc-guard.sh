@@ -44,12 +44,15 @@ SESSION=$(hj_campo_ou "$INPUT" session_id "")
 [ -n "$SESSION" ] || exit 0
 CWD=$(hj_campo "$INPUT" cwd)
 [ -z "$CWD" ] && CWD="$PWD"
+# \ -> / (issue #7): a leitura da doc faz a mesma troca no caminho que leu; as duas
+# pontas só calculam a mesma chave se hashearem a mesma grafia.
+CWD=$(printf '%s' "$CWD" | tr '\\' /)
 
 # Candidate dirs this search/exploration might touch (CWD always in play).
 CANDS="$CWD"
 case "$TOOL" in
   Grep|Glob)
-    P=$(hj_campo "$INPUT" tool_input.path)
+    P=$(hj_campo "$INPUT" tool_input.path | tr '\\' /)
     [ -n "$P" ] && CANDS="$CANDS
 $P"
     ;;
