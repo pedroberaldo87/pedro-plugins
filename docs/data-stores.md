@@ -42,6 +42,10 @@ scope:
   - plugins/improve-workflow/lib/registro.py
   - plugins/improve-workflow/lib/medidor.py
   - plugins/improve-workflow/lib/plano_saida.py
+  - plugins/project-skills/lib/escrita_segura.py
+  - plugins/pr-externo/lib/pr_externo.py
+  - plugins/pr-externo/hooks/pretooluse-barra-pr-externo.sh
+  - plugins/dual-git/lib/estacionar.sh
 verified-by:
   - plugins/project-skills/lib/test_plan_state.py
   - plugins/project-skills/lib/test_cobertura.py
@@ -95,6 +99,7 @@ O arquivo é organizado por **motivo**, não por ferramenta, e o cabeçalho dele
 # arquivo entra não é "isso é útil?" — é "isso pertence a QUEM INSTALA, ou pertence a
 # QUEM ESCREVEU?". Só o primeiro sobe.
 #
+# Quem cobra isto no commit: scripts/public_repo_check.py (ligado no release-gate.sh).
 # Ignorar NÃO destrackeia: arquivo já rastreado sai com `git rm --cached`.
 # Régua: `git ls-files -i -c --exclude-standard` tem que devolver zero.
 ```
@@ -102,7 +107,7 @@ O arquivo é organizado por **motivo**, não por ferramenta, e o cabeçalho dele
 As cinco seções e as linhas que decidem cada depósito deste doc:
 
 ```
-1 · REGISTRO DE TRABALHO   .claude/ata/ · .claude/plans/ · .claude/specs/
+1 · REGISTRO DE TRABALHO   .claude/ata/ · .claude/plans/ · docs/specs/
                            .claude/vistoria/ · .claude/gauntlet/ · .claude/reports/
                            .claude/prints/ · .claude/HANDOFF*.md
                            .claude/RETOMAR-*.md · .claude/BRIEFING-*.md
@@ -111,10 +116,15 @@ As cinco seções e as linhas que decidem cada depósito deste doc:
 2 · SEGREDO                scripts/public_repo_terms · .claude/secrets/ · .env · .env.*
                            *.pem · *.key · *.p12 · id_rsa* · .netrc
 3 · RETRATO DESTA MÁQUINA  graphify-out/ · .claude/qa-loop/ · .claude/visual/
-                           .playwright-mcp/
+                           .claude/archify/ · .playwright-mcp/
+                           .claude/settings.local.json · .claude/worktrees/
 4 · LIXO DE FERRAMENTA     .DS_Store · __pycache__/ · *.bak · *.tmp · …
+                           node_modules/ · .venv/   (a lockfile sobe, a pasta não)
 5 · CÓPIA LOCAL DEFASADA   pi-plugins/
+(fora das seções)          .claude-plugin/.bump.lock   (a tranca do bump)
 ```
+
+Os números de linha mudam a cada entrada nova no arquivo; a linha que decide um caminho sai do comando, nunca daqui: `git check-ignore -v <caminho>`.
 
 A régua fecha: `git ls-files -i -c --exclude-standard` → **0**. [confirmado]
 
@@ -177,10 +187,10 @@ A régua fecha: `git ls-files -i -c --exclude-standard` → **0**. [confirmado]
 
 - **Nasceu em 2026-08-20**, com `plugins/project-skills/lib/decisoes_seladas.py`. **Markdown rastreado quando existe** — não está no `.gitignore`, e o próprio módulo declara por quê: *"é doc: entra no commit"*. **Neste repositório o arquivo já existe e está POVOADO** — `grep -c '^- \[' .claude/decisoes-seladas.md` → **34** linhas seladas, todas da corrida de agosto/2026: o mecanismo está de pé e o registro é usado. [confirmado nesta rodada]
 - **Uma linha por decisão**, no formato `- [data] "fala literal do dono" — fonte: <onde foi dita>`. A frase-chave mora **inteira numa linha só** — partida em duas, o `grep` não a acha, e foi assim que a mesma pergunta parou quatro corridas em dias diferentes com a resposta já dita.
-- **Quem lê e escreve é um programa, nunca prosa:** `decisoes_seladas.py consultar <raiz> "<pergunta>"` devolve as linhas que já respondem (saída **1** = nenhuma cobre, e aí a pergunta segue ao dono) e `selar <raiz> --fala … --fonte …` grava a resposta nova **na mesma volta** em que ela é dada. O casamento é por frase inteira ou por radical de 4 letras, para que a pergunta reescrita ache a mesma decisão.
-- **Quem manda consultar** é a régua única `_shared/regua-de-pergunta.md`, vendorada ao lado de cada skill que pergunta (nove cópias hoje) — o pré-check de largada, o motor do `/sprint` e a casca consultam **antes** de levar qualquer coisa ao dono.
+- **Quem lê e escreve é um programa, nunca prosa:** `decisoes_seladas.py consultar <raiz> "<pergunta>"` devolve as linhas que já respondem (saída **1** = nenhuma cobre, e aí a pergunta segue ao dono) e `selar <raiz> --fala … --fonte …` grava a resposta nova **na mesma volta** em que ela é dada. 🔴 **Desde 2026-11-14 só a CHAVE EXATA responde** (commit `98d90c37`): `consultar` devolve a linha cuja fala, normalizada (caixa, acento, pontuação — `_chave`), **é** a própria pergunta. O casamento frouxo de antes (frase contida, radical de 4 letras) mudou-se para `sugerir`, e o que ele acha é **sugestão que o dono vê**, nunca resposta: a CLI imprime essas linhas marcadas `SUGESTÃO` e sai **1**, então a pergunta segue ao dono. O motivo está no docstring: o registro é um arquivo do REPOSITÓRIO, e num clone ele chega de fora — uma linha dele não pode decidir por casamento frouxo o que o dono ainda não respondeu. A gravação (`selar`) passa por `escrita_segura.py:anexa_texto_seguro`, que não segue symlink. [confirmado — `decisoes_seladas.py:consultar`, `sugerir`]
+- **Quem manda consultar** é a régua única `_shared/regua-de-pergunta.md`, vendorada ao lado de cada skill que pergunta (**9** cópias nesta rodada — `find plugins -name regua-de-pergunta.md | wc -l`) — o pré-check de largada, o motor do `/sprint` e a casca consultam **antes** de levar qualquer coisa ao dono.
 - **Natureza: acordo com o dono, coberto pelo git.** É a mesma classe do A8 (`limites-aceitos.md`): o que se perde ao apagá-lo não é dado remedível por comando, é a fala de quem decidiu. **Registro ausente não trava nada** — sem arquivo a consulta devolve vazio e a pergunta segue; é o caminho fail-open, que neste repo já não é o exercitado.
-- ⚠️ **Ninguém cobra que a decisão seja SELADA.** `test_decisoes_seladas.py` (20 ok nesta rodada) cobra o módulo e o texto da régua; que um papel tenha de fato gravado a fala do dono depois de perguntar, nada verifica — a mesma dívida declarada do A8.
+- ⚠️ **Ninguém cobra que a decisão seja SELADA.** `test_decisoes_seladas.py` (25 ok nesta rodada) cobra o módulo e o texto da régua; que um papel tenha de fato gravado a fala do dono depois de perguntar, nada verifica — a mesma dívida declarada do A8.
 
 ### Sementes versionadas (o resto de (A) que é depósito)
 
@@ -252,14 +262,18 @@ du -sh ~/.claude/state/*
 
   É o único arquivo desta pasta com valor além do histórico: é o insumo bruto pra afinar as réguas do `askq_lint.py` sobre pergunta real em vez de suposição de formato.
 - **`askq.count.<session_id>`** — cap de 3 devoluções por sessão, poda `find -maxdepth 1 -name 'askq.count.*' -mtime +1 -delete`. **1 no disco agora.** Efêmero.
-- **Costura verificada nos DOIS lados:** `scope-cop.sh:281` lê `VISUAL_STATE="$HOME/.claude/visual-state/latest.json"` pra reconhecer plano aprovado via `/visual`; `visual_server.mjs` de fato escreve esse `latest.json` no `POST /state`. [confirmado nos dois arquivos]
+- **Desde 2026-11 o lado do `askq-humanize.sh` é só do dono:** o hook roda com `umask 077` (vale para log, rotação e contador), faz `chmod 700` na pasta e `chmod 600` no `askq.log` que já existia frouxo — o log carrega o `tool_input` cru, isto é, a pergunta inteira. O `scope-cop.sh` não ganhou o mesmo aperto: só faz `mkdir -p "$HOOK_DIR"`. [confirmado nos dois arquivos]
+- **Costura verificada nos DOIS lados:** `scope-cop.sh` lê `VISUAL_STATE="$HOME/.claude/visual-state/latest.json"` pra reconhecer plano aprovado via `/visual`; `visual_server.mjs` de fato escreve esse `latest.json` no `POST /state` (que desde 2026-11 exige o token — ver B2). [confirmado nos dois arquivos]
 - **Natureza global: descartável.** Perder a pasta reseta os dois guards para o default (`MODE="deny"`, streak 0, cap 0). Nenhum conhecimento se perde.
 
-### B2 · `~/.claude/visual-state/` — 1,3M · estado de UI do daemon do `/visual`
+### B2 · `~/.claude/visual-state/` — 3,1M · estado de UI do daemon do `/visual`, e o token dele
 
-- **Escrito por** `plugins/visual/server/visual_server.mjs`: `STATE_DIR = path.join(os.homedir(), '.claude', 'visual-state')`, criado com `fs.mkdir(..., {recursive:true})` na subida. Note que **este é o único depósito de (B) que ignora `CLAUDE_CONFIG_DIR` por construção** — `os.homedir()` é fixo. [confirmado]
+- **Escrito por** `plugins/visual/server/visual_server.mjs`: `STATE_DIR = path.join(os.homedir(), '.claude', 'visual-state')`, criado com `fs.mkdir(..., {recursive:true})` na subida. Note que **este depósito ignora `CLAUDE_CONFIG_DIR` por construção** — `os.homedir()` é fixo (não é o único: o `vision.json` de B12 e outros caminhos fixos em `$HOME/.claude` têm o mesmo traço). [confirmado]
 - **O `POST /state` grava dois arquivos:** `<session>.json` e `latest.json` (o mesmo record + a chave `stateFile` apontando pro per-sessão). Conteúdo: `{session, timestamp, docTitle, state}` — a seleção que o usuário fez na página (aprovar/ajustar/descartar), que a skill lê de volta quando ele digita "ok".
-- **Limites do daemon, copiados do arquivo:** `SESSION_RE = /^[a-zA-Z0-9_-]{4,64}$/`, `MAX_BODY_SIZE = 256 * 1024`, `IDLE_TIMEOUT_MS = 30 * 60 * 1000`, `HOST = '127.0.0.1'`, `PORT = Number(process.env.CLAUDE_VISUAL_PORT || 7755)`. Porta ocupada → `EADDRINUSE` → sai com 0 em silêncio (outra instância já serve).
+- **Limites do daemon, copiados do arquivo:** `SESSION_RE = /^[a-zA-Z0-9_-]{4,64}$/`, `MAX_BODY_SIZE = 256 * 1024`, `IDLE_TIMEOUT_MS = 30 * 60 * 1000`, `HOST = '127.0.0.1'`, `PORT = Number(process.env.CLAUDE_VISUAL_PORT || 7755)`. Porta ocupada → `EADDRINUSE` → sai com 0 em silêncio (outra instância já serve). Três nomes de sessão são **reservados** (`RESERVED_SESSIONS`: `latest`, `config`, `licoes-clareza`) — sem isso um `POST /state` com esse `session` sobrescreveria o `latest.json` ou um dos dois hóspedes abaixo. [confirmado — `visual_server.mjs:sessionOrReject`]
+- **Desde 2026-11 a pasta guarda uma CREDENCIAL: `.token`** (`TOKEN_FILE`, 64 hex, `0600`). `GET` e `POST /state` exigem o header `X-Visual-Token` com esse valor — antes o daemon respondia a qualquer origem com CORS `*`, e qualquer página aberta no navegador podia sobrescrever o `latest.json` que o agente e o `scope-cop` tratam como decisão do usuário. Quem cria é quem chegar primeiro — o daemon (`loadToken`), o `plugins/visual/server/start.sh` (`ensure_token`) ou o `visual_page.py` (`ensure_token`) —, sempre por temporário `0600` + `link` (o primeiro vence, nunca meio escrito); arquivo que existe e não é token válido é trocado de forma atômica. Rotação: `start.sh --rotate-token`. A pasta passou a ser criada `0700` (`fs.mkdir(STATE_DIR, { recursive: true, mode: 0o700 })` + `chmod`). [confirmado nos três arquivos]
+  - ⚠️ **Consequência para `.claude/visual/` (C):** a página gerada leva o token embutido (`window.VISUAL_TOKEN`), então `visual_page.py:write_private` a grava `0600`. Página de lá deixou de ser só apresentação: é cópia da credencial do daemon desta máquina.
+  - **Natureza do `.token`: regenerável, mas não se apaga com o daemon de pé.** O daemon lê o token uma vez só, na subida (`const TOKEN = await loadToken()`), e o `start.sh` cria um token novo mas sai com *already running* sem reiniciar o daemon. Apagar o arquivo com o daemon no ar derruba o live-sync também das páginas NOVAS (elas levam o token novo, o daemon recusa) até ele cair por ociosidade (30 min). Para trocar o token, o caminho é `start.sh --rotate-token`, que para o daemon antes de apagar. [INFERIDO do código de `visual_server.mjs` e `start.sh`, não executado]
 - **O `state` ganhou a nota da própria página em 2026-08-08**, e ela viaja pelo mesmo `POST /state`: `state.qualidade = {votos: {clareza|escaneabilidade|detalhamento: "bom"|"ok"|"ruim"}, livre: "<texto>"}`. É opcional e nasce vazia — nenhum voto é obrigatório, porque caixa que exige voto vira clique automático. **O daemon não tem lista de campos permitidos**, então o campo novo não exigiu mexer nele: ele grava o objeto `state` inteiro como veio. [confirmado — `visual_server.mjs` e o `saveState` do `template.html`]
 - **Hóspedes que não são do daemon, e são DOIS.** [confirmado]
   - `config.json` (173 bytes) — a preferência do `/visual` (`auto_mode` + os `auto_triggers`), escrita pela **skill**. Semente versionada em `plugins/visual/skills/visual/config.default.json`.
@@ -270,7 +284,7 @@ du -sh ~/.claude/state/*
     ```
 
     As de fábrica moram no código (`clareza.py:SEMENTE`) e voltam sozinhas; as demais, não. Os dois hóspedes moram aqui pelo mesmo motivo: `${CLAUDE_PLUGIN_ROOT}` é cache reescrito a cada bump, e lição perdida no bump é o mesmo que lição nenhuma.
-- **Volume:** 1,8M, **394 entradas** (`ls ~/.claude/visual-state | wc -l`), incluindo um `.daemon.log` e arquivos de teste (`test-live-abc123.json`, `test-session-abc123.json`). **Não há prune.** [confirmado]
+- **Volume:** 3,1M, **616 entradas** (`du -sh ~/.claude/visual-state` · `ls ~/.claude/visual-state | wc -l`, nesta rodada), incluindo um `.daemon.log` e arquivos de teste (`test-live-abc123.json`, `test-session-abc123.json`). **Não há prune.** [confirmado]
 - **Natureza: descartável**, com duas exceções de grau — `config.json` é preferência e `licoes-clareza.json` é **conhecimento acumulado que não se regenera** (cada lição custou uma reprovação real de um leitor). Nenhum dos dois deve entrar num eventual prune por idade.
 
 ### B3 · `~/.claude/green-suite/` — 140K · cache de "suite verde"
@@ -287,11 +301,14 @@ du -sh ~/.claude/state/*
 - **Natureza: CACHE PURO.** As três garantias estão no cabeçalho: fail-open na direção segura (qualquer erro → MISS → a suite roda), **gate vermelho nunca grava**, e TTL **por linha** (epoch da linha, não mtime do arquivo — um mark novo não ressuscita registro vencido).
 - **Único depósito de (B) que se poda sozinho:** `green_cache_mark` roda `find "$GREEN_SUITE_DIR" -type f -mtime +7 -delete`. Mesmo assim tem **35 arquivos** hoje — a poda é de 7 dias e o ritmo de gates é maior que isso.
 
-### B4 · `~/.claude/intent-guard/` — 0B · só o kill-switch
+### B4 · `${CLAUDE_CONFIG_DIR:-~/.claude}/intent-guard/` — 8,3M · o kill-switch E, desde 2026-11-12, o caderno de cada projeto
 
-- **Único arquivo previsto:** `mode`. **Seis scripts do plugin o mencionam pelo mesmo caminho** (`grep -rl 'intent-guard/mode' plugins/intent-guard/hooks/` → `capture-prompt.sh`, `delivery-audit.sh`, `mark-work.sh`, `plan-gate.sh`, `task-checkpoint.sh` e o teste `test_hooks_capture.sh`, que faz backup/restore dele). [confirmado]
-- **Estado atual: o diretório existe e está VAZIO (0B)** — sem `mode`, o guard opera no default. Configuração, descartável.
-- ⚠️ **Colisão de nome nova nesta rodada:** existe agora um `~/.claude/**state**/intent-guard/` (B10), que é outro diretório, com outro dono e outra natureza. `~/.claude/intent-guard/` é kill-switch e está vazio; `~/.claude/state/intent-guard/` é marca de leitura e tem conteúdo. Quem apagar "o diretório do intent-guard" pelo nome apaga o errado. [confirmado por `ls -la` nos dois]
+- **`mode` — o kill-switch.** Os hooks do plugin o leem pela mesma expressão, `MODE_FILE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/intent-guard/mode"`; quais são sai do comando, nunca daqui: `grep -rl 'intent-guard/mode' plugins/intent-guard/hooks/`. **Ausente no disco** — sem `mode`, o guard opera no default. Configuração, descartável. [confirmado]
+- 🔴 **`state/<nome>-<hash>/` — o caderno de pedidos de TODO projeto com raiz mora aqui agora** (commit `bc77ecdf`). `ledger.py:_estado_do_projeto` monta o caminho: `<nome>` é o nome da pasta da raiz (limpo, até 40 chars) e `<hash>` é `sha256(realpath da raiz)[:12]` — o mesmo repo visto por symlink cai na mesma pasta, e dois projetos de mesmo nome em lugares diferentes não colidem. Criada `0700` (`_mkdir_privado`). **O motivo é segurança, não arrumação:** no lugar antigo (`<repo>/.claude/intent/`, ver (C)) um repositório clonado podia trazer versionado um `off`, um `audit-*.json` ou um `ledger.jsonl` e desligar ou pré-satisfazer os gates. Quantas pastas de projeto existem: `ls ~/.claude/intent-guard/state | wc -l` (**10** nesta rodada). [confirmado — corpo de `ledger.py` e `ls -la`]
+  - **O conteúdo é o mesmo protocolo descrito em `.claude/intent/` (C)** — `ledger.jsonl`, `audit-*.json`, `.applied`, `.escopo`, a trava. Só mudou a casa.
+  - **Migração de cortesia, uma vez:** `ledger.py:_migra_legado` copia `ledger.jsonl` e `off` (`_LEGADO`) da pasta antiga **só** se o git **não** os rastreia (o que veio num commit é justamente o que não se pode confiar) e **só** quando a pasta nova ainda não existe. `audit-*.json` fica de fora — é carimbado com o tree-hash do momento e se refaz. A pasta antiga não é apagada.
+- **Natureza:** o `mode` é configuração descartável; **`state/` é histórico de intenção, insubstituível e sem backup** — a classe que antes morava em (C).
+- ⚠️ **Colisão de nome:** existe também `~/.claude/**state**/intent-guard/` (B10), outro diretório com outro dono e outra natureza (a marca `olhado`). Hoje a colisão ficou PIOR: `~/.claude/intent-guard/state/` e `~/.claude/state/intent-guard/` são dois caminhos com as mesmas duas palavras em ordem trocada, e o primeiro guarda os cadernos de todos os projetos. Quem apagar "o estado do intent-guard" pelo nome pode apagar o errado. [confirmado por `ls -la` nos dois]
 
 ### B5 · `~/.claude/context-guard/` — 0B · nada mora aqui
 
@@ -299,25 +316,24 @@ du -sh ~/.claude/state/*
 - **O estado real mora em `/tmp`, chaveado por sessão** — ver a seção de sentinelas abaixo.
 - ⚠️ **Os dois scripts abortam sem `jq`** (`command -v jq >/dev/null 2>&1 || exit 0`, primeira linha executável de cada um). É fail-open **na direção do depósito**, não só do usuário: sem `jq` o `session_id` sai vazio, e aí o guard leria o contador da sessão errada e o reset apagaria o sentinel de **outra** sessão. A guarda protege a chave do estado, não a tela.
 
-### B6 · `~/.claude/intent/` — 264K · **fallback**, não o depósito principal
-
-> ⚠️ Atualização (db6d37c1): para projeto com raiz, `intent_dir` devolve agora `<config>/intent-guard/state/<nome>-<hash>` (ver a seção do caderno em `.claude/intent/` acima); o trecho abaixo descreve a versão anterior. O fallback `~/.claude/intent/<slug>` para cwd sem raiz continua o mesmo.
+### B6 · `~/.claude/intent/` — 2,1M · **fallback**, não o depósito principal
 
 O ledger do intent-guard **deste projeto não está aqui**. `plugins/intent-guard/lib/ledger.py:intent_dir` resolve assim: [confirmado, corpo lido]
 
 ```python
-root = project_root(cwd)                       # git rev-parse --show-toplevel, ou MARKERS
+root = project_root(cwd)
 if root:
-    if os.path.realpath(cwd) == os.path.realpath(root):
-        return os.path.join(cwd, ".claude", "intent")
-    return os.path.join(root, ".claude", "intent")
+    d = _estado_do_projeto(root)               # <config>/intent-guard/state/<nome>-<hash>
+    _migra_legado(root, d)
+    return d
 slug = re.sub(r"[^a-zA-Z0-9]+", "-", os.path.abspath(cwd)).strip("-")
 return os.path.join(os.path.expanduser("~/.claude/intent"), slug)
 ```
 
-- Como este repo é git, o caderno vive em `.claude/intent/` (região C). O `~/.claude/intent/` só recebe os cwd **sem** raiz de projeto — e é o que o disco mostra: slugs de caminhos de outros projetos, nenhum de pedro-plugins.
+- Como este repo é git, o caderno vive em `~/.claude/intent-guard/state/<nome>-<hash>/` (B4) desde 2026-11-12 — antes vivia em `.claude/intent/` (região C). O `~/.claude/intent/` só recebe os cwd **sem** raiz de projeto — e é o que o disco mostra: slugs de caminhos de outros projetos, nenhum de pedro-plugins.
+- ⚠️ **O fallback ainda fixa `~`** (`os.path.expanduser("~/.claude/intent")`), enquanto o ramo com raiz respeita `CLAUDE_CONFIG_DIR` (`_config_dir`). Duas expressões na mesma função.
 - **Natureza: histórico de intenção, insubstituível dentro do seu escopo, sem backup.** Vale pros projetos que caem no fallback, não pra este.
-- Provado por `plugins/intent-guard/lib/test_ledger.py`, que roda `ledger.py resolve-dir` num repo git temporário e afirma `== os.path.join(repo, ".claude", "intent")`. Suíte verde nesta rodada. [confirmado]
+- Provado por `plugins/intent-guard/lib/test_ledger.py`. [confirmado — suíte rodada nesta rodada]
 
 ### B7 · `~/.claude/plans/` — 2,3M, 182 arquivos · os planos do HARNESS (≠ A4)
 
@@ -508,7 +524,7 @@ Depósito **novo nesta rodada**, irmão do B8 e deliberadamente diferente dele: 
     ```
   - `mode` — o kill-switch, mesmo desenho de todo automatismo da casa: `off` escrito ali cala o medidor (`medidor.py:desligado`). **Não existe no disco** (`ls ~/.claude/improve-workflow/mode` → ausente), e ausência quer dizer ligado. A chave mora aqui, e não no plugin, pelo motivo de sempre: `${CLAUDE_PLUGIN_ROOT}` é cache reescrito a cada bump, e chave lá dentro voltaria a ligar sozinha na atualização seguinte.
 - **Poda por contagem, não por idade:** `RETENCAO = 50` em `registro.py` — a gravação apaga o que passar das 50 rodadas mais novas (`registro.py:podar`). O comentário diz por quê: *"rodada de meio de ano não responde nenhuma pergunta e o arquivo cresce para sempre"*.
-- ⚠️ **A poda reescreve o arquivo sem atomicidade** — `open(caminho, "w")` direto, sem o `.tmp` + `os.replace` que o `plan_state.py:save` usa (A4). Interrupção no meio da reescrita trunca o histórico. O amortecedor existe do lado da leitura, não da escrita: `registro.py:ler` pula linha que não é JSON (*"histórico truncado vale mais que nenhum"*). [confirmado nos dois pontos]
+- ⚠️ **A poda reescreve o arquivo sem atomicidade** — `open(caminho, "w")` direto, sem o temporário + `os.replace` que o `plan_state.py:save` usa (A4, via `escrita_segura.py:grava_texto_seguro`). Interrupção no meio da reescrita trunca o histórico. O amortecedor existe do lado da leitura, não da escrita: `registro.py:ler` pula linha que não é JSON (*"histórico truncado vale mais que nenhum"*). [confirmado nos dois pontos]
 - **Para que serve guardar:** é o único lado "antes" da pergunta que a rodada seguinte faz — *o conserto que eu apliquei melhorou o número que ele mirava?*. `registro.py:anterior` devolve a última rodada que não é esta, e `registro.py:veredito` compara métrica a métrica (`melhorou` · `piorou` · `igual` · `sem_medida`). Sem o arquivo, a resposta volta a ser palpite de uma amostra só.
 - **A matéria-prima NÃO mora aqui — é o transcript do harness, e ele é só de leitura.** `medidor.py:_base_runs` aponta para `${CLAUDE_CONFIG_DIR:-~/.claude}/projects`, e `runs_conhecidos` varre `<projeto>/<sessão>/subagents/workflows/<runId>/`, onde ficam um `agent-<id>.jsonl` por agente e o `journal.jsonl` do motor. ⚠️ **A varredura é presa a ESTE projeto desde 2026-08-15** — `medidor.py:projeto_atual` reconstrói o nome da pasta a partir do caminho absoluto do repositório (tudo que não é letra nem número vira `-`), e sem argumento o medidor pega o run mais recente **dessa** pasta, não do disco inteiro; id de run que só existe na pasta de outro projeto é **recusado**, nomeando o dono. O defeito que fechou: o mais recente do disco era de outra missão, e a autópsia falava de arquivos que não existem aqui. [confirmado — `runs_conhecidos`/`resolver_run` e `test_medidor.py`] **Nenhum plugin deste repositório escreve nesse caminho** — quem o escreve é o harness. Volume e quantidade saem do comando:
 
@@ -541,7 +557,7 @@ Depósito **novo nesta rodada**, irmão do B8 e deliberadamente diferente dele: 
 
 ### B16 · `<projeto>/.claude/gauntlet/<data>-<slug>/` — a missão do gauntlet, e as duas âncoras dela
 
-- **Fora do git** (`.gitignore` linha 21: `.claude/gauntlet/`), e é isso que impede o `rito.json` de levar caminho absoluto da máquina para um repositório público.
+- **Fora do git** (`.gitignore`, linha `.claude/gauntlet/`), e é isso que impede o `rito.json` de levar caminho absoluto da máquina para um repositório público.
 - **O que mora dentro**, e cada um tem dono declarado: `rito.json` (a ficha da missão, escrita com o dono aprovando campo a campo) · `decomposicao.json` (do agente decompositor) · `pecas/<id>/r<N>/entrega.json` (do construtor — é **alegação**, e o fecho recomputa a marca de cada artefato contra o disco) · `pecas/<id>/r<N>/veredito.json` (do juiz, e só dele) · `diretor.json` · `vetos.jsonl` (escrito pelo programa, nunca por quem orquestra) · `recon/registros/` (as observações do alvo) · `MAPA.md` (derivado, reescrito pelo `mapa`).
 - **Duas âncoras congelam a régua, e elas cobrem coisas diferentes** [confirmado — `fecho_check.py:ancora_leis` e o bloco da âncora em `erros_do_fecho`]:
   - `rito-aprovado.marca` — o resumo do conteúdo do `rito.json` no momento em que a abertura passou. Tirar um eixo depois de julgamentos feitos rebaixaria a barra, e o fecho acusa.
@@ -565,6 +581,10 @@ ls -1 ~/.claude/lixeiro | sed 's/-[0-9a-f-]\{8\}.*//' | sort | uniq -c
 
 - **O caminho sai de `lixeiro.py:state_dir`**, que resolve por `CLAUDE_CONFIG_DIR` — ao contrário
   do `visual-state` (B2), do `vision.json` (B12) e do `arsenal.md` (B15), que fixam `~/.claude`.
+- **Só do dono desde 2026-11:** `state_dir` cria e aperta a pasta `0700`, e o registro e o log
+  passam por `lixeiro.py:_abre_privado` (`0600` desde a criação, arquivo antigo frouxo apertado).
+  O motivo está no comentário: *"O estado guarda linhas de comando (podem trazer segredo de flag)"*.
+  [confirmado — `lixeiro.py:state_dir`, `_abre_privado`]
 - **O registro é o que autoriza o sinal.** `sessao-<id>.json` guarda `session_id`, `dono_pid` e a
   lista de `anotacoes`; cada anotação tem `cmd`, `cwd`, `classe`, `em`, `rodadas_sem_processo` e —
   **novos na v1.4.0** — `cpu_ultimo_turno`, `cpu_visto_em` e `cpu_pid`, o trio que registra *a
@@ -585,6 +605,24 @@ ls -1 ~/.claude/lixeiro | sed 's/-[0-9a-f-]\{8\}.*//' | sort | uniq -c
 - **Um leitor, e não é o SessionStart:** o `apply-config.sh`, que roda **sob demanda**, chamado pelo `/bootstrap:setup` (o cabeçalho do arquivo diz "run on demand"). Nenhum hook de sessão o chama — o `session-sync.sh` só roda o `apply.sh`, que não toca em permissões. Marca ausente, antiga (vazia) ou desatualizada (a lista mudou num release) não trava nada: o apply segue com o resto dos defaults, mostra o que mudou e avisa que as permissões esperam o de acordo.
 - **Natureza: acordo do usuário, sem backup — e barato de refazer.** Apagá-lo não perde dado: re-trava o merge de permissões até um novo "sim" no `/bootstrap:setup`. O que a máquina já tem no `settings.json` não é desfeito por isso. É a versão de-máquina do que A12 é no repo: a fala do dono virando arquivo que um programa consulta.
 
+### B19 · `${CLAUDE_CONFIG_DIR:-~/.claude}/pr-externo/` — o dossiê de PR para repositório de terceiro
+
+- **Nasceu em 2026-11-19** com o plugin `pr-externo` (commit `dea129f8`), ligado de fábrica no `plugins/bootstrap/config/manifest.json`. O caminho sai de `pr_externo.py:casa_dos_dossies`: `PR_EXTERNO_DIR`, senão `CLAUDE_CONFIG_DIR`, senão `~/.claude`, mais `pr-externo`. [confirmado]
+- **Um arquivo JSON por repositório E branch** (`caminho_dossie`: `<dono/repo>__<branch>` com tudo que não é `[A-Za-z0-9._-]` trocado por `_`). Chaves de topo lidas do arquivo real: `repo`, `branch`, `base`, `dir`, `aberto_em`, as seis provas (`natureza`, `duplicatas`, `regras`, `ci`, `coerencia`, `corpo`), `pr` e `veredito`. Quantos há: `ls ~/.claude/pr-externo/*.json | wc -l` (**1** nesta rodada). [confirmado]
+- **Escrita atômica** (`pr_externo.py:grava`: `<alvo>.tmp` + `os.replace`). ⚠️ O temporário tem nome previsível e é aberto com `open(…, "w")` — é o mesmo desenho que o `plan_state.py` abandonou em 2026-11 por seguir symlink; aqui a pasta é do usuário, fora de qualquer clone, então o risco é outro.
+- **Quem lê:** o próprio `veredito` e o hook `PreToolUse[Bash]` `pretooluse-barra-pr-externo.sh` (registrado em `plugins/pr-externo/hooks/hooks.json`), que chama `pr_externo.py hook` e **reavalia o dossiê na hora** antes de deixar abrir PR em repositório alheio. Costura nos dois lados. [confirmado]
+- **Busca nunca adivinha:** sem `--repo`/`--branch`, `dossie_atual` só aceita o dossiê cujo `dir` (realpath) e `branch` casam com a pasta atual — *"Nunca 'o mais recente do disco': com dois PRs em andamento, a prova de um cairia no dossiê do outro."*
+- ⚠️ **Não há poda.** Um dossiê por PR, acumulando.
+- **Natureza: registro de trabalho, reconstruível com custo** — refazer é rodar as seis coletas de novo contra o GitHub; o que não volta é a resposta do usuário às confirmações (natureza, aval). Zero backup, como todo (B).
+
+### B20 · `~/.claude/dual-git/estacionados/` — a ficha de quem saiu do disco
+
+- **Nasceu em 2026-11-13** com o plugin `dual-git` (ligado de fábrica no `manifest.json`). **Caminho fixo** — `plugins/dual-git/lib/estacionar.sh` grava em `$HOME/.claude/dual-git/estacionados`, sem consultar `CLAUDE_CONFIG_DIR`; mesmo traço do `visual-state` (B2) e do `vision.json` (B12). [confirmado]
+- **Um Markdown por estacionamento**, `<nome-do-projeto>-<data-hora>.md`, escrito por `devgit estacionar --mover` **só** depois dos três portões (público e privado inteiros no remoto, `devgit inventario` saindo 0). Traz a pasta original, os endereços e commits dos dois repositórios e os destinos de segredo e dado lidos do `.claude/inventario.txt` do projeto. A pasta do projeto vai para a Lixeira — nunca é apagada. Quantas há: `ls ~/.claude/dual-git/estacionados | wc -l` (**1** nesta rodada).
+- **Quem lê:** `devgit-voltar`, que traz o projeto de volta a partir da ficha.
+- **Natureza: insubstituível enquanto o projeto estiver fora do disco** — é ela que diz de onde trazer cada pedaço de volta. Zero backup.
+- **O que o `dual-git` muda no resto do inventário — e o que NÃO muda aqui:** num projeto com privado (`.git/dev.git`) ou `git config devgit.modo unico`, o `.claude/` ganha cobertura de git (o `/handoff` passou a fechar com `devgit fechar`, passo 4b da `plugins/handoff/skills/handoff/SKILL.md`). **Este repositório não tem nenhum dos dois** (`ls .git/dev.git` → ausente; `git config devgit.modo` → vazio), então a região (C) continua sem cobertura. [confirmado nesta rodada]
+
 ---
 
 ## (C) Dentro do repo, mas gitignorado — some se a máquina sumir
@@ -596,12 +634,12 @@ ls -1 ~/.claude/lixeiro | sed 's/-[0-9a-f-]\{8\}.*//' | sort | uniq -c
 
   ```bash
   git check-ignore -v .claude/.project-doc/findings.jsonl
-  #   .gitignore:21:.claude/.project-doc/	.claude/.project-doc/findings.jsonl
+  #   .gitignore:27:.claude/.project-doc/	.claude/.project-doc/findings.jsonl   (nesta rodada)
   git ls-files .claude/.project-doc/      # (vazio)
   ```
 - **Natureza: INSUBSTITUÍVEL, e sem cópia nenhuma.** Não existe regenerador. A matéria-prima (transcripts `.jsonl` das sessões) é local à máquina e não viaja — a mineração vive em `journal.py:collect_transcripts`, que lê `discover_all_transcripts(project_root)`. **Perder este disco perde os 1.133 eventos.** [confirmado]
-- ⚠️ **O código ainda afirma o contrário.** `journal.py`, no cabeçalho da seção de estado, diz literal: `# Estado: .claude/.project-doc/  (versionado — é o veículo do conhecimento)`. O `.gitignore:21` desmente. O comentário é de antes do destrack e não acompanhou. [confirmado nos dois arquivos]
-- **Quem escreve:** `journal.py:append_events()` — abre em modo `"a"` e escreve `json.dumps(e) + "\n"`. **Não existe caminho de reescrita nem truncamento no arquivo.** Chamadores: `run_update`, `run_invalidate`, `run_curate`, `run_adopt`, `run_fuse`.
+- ⚠️ **O código ainda afirma o contrário.** `journal.py`, no cabeçalho da seção de estado, diz literal: `# Estado: .claude/.project-doc/  (versionado — é o veículo do conhecimento)`. O `.gitignore` desmente (linha `.claude/.project-doc/`, seguida de um comentário que nomeia a divergência: *"DIVERGÊNCIA CONSCIENTE do padrão da skill"*). O comentário é de antes do destrack e não acompanhou. ⚠️ **E a afirmação se multiplicou em 2026-11:** os consertos de segurança acrescentaram pelo menos mais quatro comentários que tratam journal e ledger como versionados (o de `_SHA_RE`, o de `save_ledger`, o do sal e o do texto do journal na linha que fala do token de prefixo conhecido) — `grep -n -i versionado plugins/project-skills/lib/journal.py`. Ali a premissa é a postura segura (o padrão da skill em OUTROS projetos é versionar, e o código se defende do clone), mas para este repositório continua falsa. [confirmado nos dois arquivos]
+- **Quem escreve:** `journal.py:append_events()` — acrescenta `json.dumps(e) + "\n"` por `escrita_segura.py:anexa_texto_seguro` (`O_APPEND` + `O_NOFOLLOW`, com `raiz=` o projeto). Desde 2026-11 um symlink no nome do journal, ou uma pasta `.claude/.project-doc` que sai do projeto por symlink, **recusa a gravação** (`EscritaRecusada`) em vez de escrever fora. **Não existe caminho de reescrita nem truncamento no arquivo.** Chamadores: `run_update`, `run_invalidate`, `run_curate`, `run_adopt`, `run_fuse`.
 - **Quem lê:** `journal.py:read_events` → `journal.py:fold`; `plugins/project-skills/lib/doc_lint.py` (monta o caminho na linha 153); `plugins/project-skills/lib/pattern_check.py` (check `(c)`: falha se o journal não existir, linha 339). Costura confirmada nos dois lados. [confirmado]
 
 **Formato — três eventos, e o estado vivo é o *fold* deles em ordem de append** (evidência: `journal.py:fold`, corpo lido):
@@ -634,7 +672,7 @@ O `scrub()` é um scorer em **quatro camadas**, cada span redigido sendo pulado 
 
 ### A2 · `.claude/.project-doc/ledger.json` — o que faz a rodada ser delta
 
-- **Tipo:** JSON único, sobrescrito a cada rodada (`journal.py:save_ledger`, modo `"w"` + `json.dump`). **17.111 bytes.** Gitignorado pela mesma `.gitignore:21`.
+- **Tipo:** JSON único, sobrescrito a cada rodada (`journal.py:save_ledger`, que desde 2026-11 grava por `escrita_segura.py:grava_texto_seguro` — temporário `mkstemp` na mesma pasta + `os.replace`, recusando destino que já é symlink). **44.699 bytes** nesta rodada (`wc -c < .claude/.project-doc/ledger.json`). Gitignorado pela mesma linha do journal (`git check-ignore -v .claude/.project-doc/ledger.json`).
 - **Três chaves, lidas do arquivo real:** [confirmado]
 
   ```
@@ -643,13 +681,14 @@ O `scrub()` é um scorer em **quatro camadas**, cada span redigido sendo pulado 
   distilled_hashes   {}  (vazio)
   ```
 - **`mined_sessions` guarda mtime, não "já vista"** — e isso é o que permite re-minerar uma sessão que **cresceu** depois de deixar de ser a ativa. `load_ledger` migra o formato antigo (lista) para `mtime 0`, forçando re-mineração.
+- **`last_commit` só entra se for sha.** `journal.py:load_ledger` aceita só 7 a 64 caracteres hex minúsculos (`valid_sha`, `_SHA_RE` com `fullmatch`); qualquer outra coisa é ignorada com aviso no stderr e vira "sem último commit". O motivo está no comentário: o valor vira argumento de git, e um `--output=<arquivo>` gravado ali seria lido como opção e sobrescreveria um arquivo do usuário. A revisão ainda vai depois de `--end-of-options` quando o git é ≥ 2.24 (`end_of_options`). [confirmado]
 - **`last_commit` é a base do delta forward e do backward.** Há uma guarda explícita: `_commit_reachable()` verifica se o sha ainda existe, porque *"um rebase/amend/reset órfã o last_commit do ledger; usá-lo como base de range (`orfão..HEAD`) faz o git sair 128 e perderíamos TODOS os commits"*. ✅ **Essa guarda é exatamente o que salvou esta rodada:** o repo virou história órfã hoje, e o `last_commit` gravado já é o `2587006` novo. [confirmado]
 - **Natureza: RECONSTRUÍVEL, com custo.** Perder o ledger não perde conhecimento — perde a memória de "o que já foi minerado", e a próxima rodada vira um cold-start (que `collect_commits` trunca em `CAP = 1000` commits, com aviso em stderr, nunca em silêncio).
 - **`backups/`** ao lado: 712K, 6 diretórios datados (`20260621T002445Z` … `20260731T221815Z`), o mais recente de hoje. Também gitignorado.
 
 ### A3 · `graphify-out/` — 140M · o knowledge graph desta máquina
 
-- **Gitignorado desde sempre nesta história** (`.gitignore:44`, seção "RETRATO DESTA MÁQUINA — regenerável, e carimba caminho absoluto e hostname. Sobe o gerador, nunca a saída").
+- **Gitignorado desde sempre nesta história** (`.gitignore`, linha `graphify-out/`, seção "RETRATO DESTA MÁQUINA — regenerável, e carimba caminho absoluto e hostname. Sobe o gerador, nunca a saída").
 - **`graph.json`** — 5.560.257 bytes. Chaves de topo: `built_at_commit`, `directed`, `graph`, `hyperedges`, `links`, `multigraph`, `nodes`. Medido nesta rodada: [confirmado]
 
   ```
@@ -685,7 +724,7 @@ O `scrub()` é um scorer em **quatro camadas**, cada span redigido sendo pulado 
 
 ### A4 · `<repo>/.claude/plans/*.plan.json` — os planos ticáveis
 
-- **31 planos, 775K** (793.866 bytes de JSON) nesta rodada — eram 13 quando o estado abaixo foi tabulado, e 25 na rodada passada. Gitignorado por `.gitignore:18` (seção "REGISTRO DE TRABALHO"). [confirmado — `git check-ignore -v .claude/plans/` → `.gitignore:18`]
+- **32 planos, 988K** (902.537 bytes de JSON) nesta rodada (`ls .claude/plans/*.plan.json | wc -l` · `du -sh .claude/plans` · `cat .claude/plans/*.plan.json | wc -c`) — eram 13 quando o estado abaixo foi tabulado, e 25 na rodada passada. Gitignorado pela linha `.claude/plans/` do `.gitignore` (seção "REGISTRO DE TRABALHO"). [confirmado — `git check-ignore -v .claude/plans/` → `.gitignore:18` nesta rodada]
 - ⚠️ **A docstring do módulo ainda afirma o contrário**, e é a segunda contradição código-vs-gitignore deste doc: `plan_state.py` diz literal *"`<raiz-do-projeto>/.claude/plans/<id>.plan.json` — VERSIONADO no git de propósito: a dor é perda, e /tmp ou `${CLAUDE_PLUGIN_ROOT}` morrem no /clear e no bump"*. **A dor citada continua real; a cobertura que a resolvia não existe mais.** [confirmado nos dois arquivos]
 - **Estado hoje**, derivado dos arquivos: [confirmado]
 
@@ -766,9 +805,10 @@ frente    objeto {branch, worktree} · a branch e a árvore em que este plano é
   - **`init` fecha a mesma porta pelo outro lado:** `status: "done"` escrito à mão com `evidence` abaixo de `EVIDENCE_MIN` recusa o arquivo. O teto da prova é o mesmo dos dois lados, senão há dois — quem escreve o JSON do `init` é o modelo, e por ali "concluído" entrava sem prova nenhuma. [confirmado, `plan_state.py:erros_do_plano`]
   - `tick` **também recusa tarefa com decisão em aberto** — e o que fecha a decisão é o REGISTRO: `decidido` com uma `escolha` preenchida. **Apagar a `pendencia` não é mais o caminho**, porque o `merge` preserva o campo que o `init` omite e a pergunta voltava, travando a tarefa pra sempre. A `pendencia` continua gravada de propósito: é dela que o `reabrir` vive. [confirmado, `plan_state.py:cmd_tick`]
   - `merge()` **trava a identidade**: título divergente do que está no arquivo aborta o `init` inteiro, e renomear exige `--rename <id> "<novo título>"`. Nó que sumiu do `init` novo é **mantido**, não apagado.
-  - Escrita é atômica: `save()` grava em `.tmp` e faz `os.replace`.
+  - Escrita é atômica e não segue symlink: `save()` → `plan_state.py:grava_json_seguro` → `escrita_segura.py:grava_texto_seguro` — temporário de nome aleatório (`mkstemp`) na mesma pasta + `os.replace`, modo do arquivo antigo preservado, e destino que já é symlink recusado em voz alta. Até 2026-11 o temporário era o `<plano>.tmp` de nome previsível aberto com `open(…, "w")`, e um symlink versionado com esse nome levava a gravação para fora do projeto. [confirmado — docstring de `grava_json_seguro`]
+  - **O id vira nome de arquivo, então é conferido antes:** `plan_path` recusa id fora de `id_de_arquivo_ok` (só letras, dígitos, ponto, sublinhado e hífen; sem barra e sem `..`), e `pick_plan` recusa o arquivo cujo `id` de dentro não é o nome do arquivo. [confirmado]
   - **`save()` NORMALIZA o registro antes de gravar, desde 2026-08-09:** toda tarefa que chegar sem o campo `status` recebe `"todo"` (`it.setdefault("status", "todo")`) — então **nenhum arquivo no disco tem tarefa sem status**, independentemente de quem montou o JSON. O comentário traz a medida que originou a regra: *"Tarefa sem `status` some das contagens: não é feita, não é pendente, e a soma por fora erra (medido em 2026-08-09 — duas tarefas gravadas sem o campo fizeram 218 virar 217)"*. A normalização mora aqui, e não em cada comando, **porque toda escrita passa por aqui** — é a mesma razão pela qual a marca de sessão (`_marca_sessao`) também é pendurada neste ponto. [confirmado, `plan_state.py:save`]
-- **Leitura tem porta única, e ela nomeia o estrago:** `plan_state.py:le_plano`. Arquivo que não abre ou não é JSON vira `PlanError` com o CAMINHO e a CAUSA (*"o arquivo existe e não é JSON válido. Conserte-o à mão — é o registro do que já foi feito, e nada aqui o reescreve"*), em vez de traceback. Quem LISTA (`list_plans`) segue engolindo o arquivo torto de propósito: um byte errado num plano não pode apagar os outros 12 da listagem. [confirmado, e a suíte fecha com a asserção `list_plans pula o corrompido`]
+- **Leitura tem porta única, e ela nomeia o estrago:** `plan_state.py:le_plano`. Arquivo que não abre ou não é JSON vira `PlanError` com o CAMINHO e a CAUSA (*"o arquivo existe e não é JSON válido. Conserte-o à mão — é o registro do que já foi feito, e nada aqui o reescreve"*), em vez de traceback. Quem LISTA (`list_plans`) segue engolindo o arquivo torto de propósito: um byte errado num plano não pode apagar os outros 12 da listagem. Desde 2026-11 ele também pula, com aviso no stderr, o plano cujo `id` de dentro difere do nome do arquivo — quem grava deriva o caminho do id, e um id divergente escolheria onde o plano cai. [confirmado, e a suíte fecha com a asserção `list_plans pula o corrompido`]
 - **Um segundo programa passou a ESCREVER aqui em 2026-08-09, e ele mora noutro plugin:** `plugins/improve-workflow/lib/plano_saida.py:escreve` grava `<dir>/<id>.plan.json` a partir do veredito que o dono deu na página de propostas (`keep` vira passo, `change` vira passo com o texto do dono, `remove` não vira nada). Três traços importam para o depósito: [confirmado no módulo]
   - **Ele confere contra o schema antes de gravar, mas por caminho degradável.** `confere_com_plan_state` acha `plan_state.py` pelo NOME do plugin irmão — `acha_plan_state` chama `skills/improve-workflow/resolve-plugin.sh project-skills lib/plan_state.py` — e o carrega por `importlib`; quando o resolvedor sai vazio ou o arquivo não está na máquina, **o JSON sai igual** e o aviso vai só para o `stderr`. Ou seja: plano gravado por aqui nem sempre passou por `erros_do_plano`. [confirmado — `plano_saida.py:acha_plan_state`]
   - **Item sem veredito recusa a gravação inteira** — rádio em branco chega no retorno como `val: "keep"` com `touched: false`, e *"gravar isso seria transformar silêncio em aprovação"*.
@@ -829,12 +869,12 @@ wc -c .claude/*.baseline.json            # o tamanho de cada um
 
 Os quatro que entraram, com o que cada um congela [confirmado — leitura dos arquivos e do `release-gate.sh` neste run]:
 
-- **`.claude/desacoplamento.baseline.json`** — **95 entradas, 14K.** A dívida de acoplamento **já existente**: plugin que aponta pro irmão por posição, ou contagem cravada em prosa. Lido pelo check **N**, que reprova só o que aparece **fora** desta lista. É o único da família cujo cobrador não tem `--staged`: ele varre todo arquivo rastreado, e o baseline é o que impede a dívida antiga de travar trabalho novo.
-- **`.claude/suite-congela.baseline.json`** — **273 entradas, 30K.** O maior da família. Congela o estado das suítes para que uma que deixe de rodar não passe despercebida.
+- **`.claude/desacoplamento.baseline.json`** — **71 entradas, 10.958 bytes** nesta rodada (`python3 -c "import json;print(len(json.load(open('.claude/desacoplamento.baseline.json'))))"` · `wc -c`). Re-congelado por último em 2026-11-19 (`dea129f8`, a entrada do plugin `pr-externo`), quando saíram duas contagens cravadas e entraram, entre outras, as dependências de irmão do `.github/dependabot.yml`, de `_shared/test_resolve_plugin.py` e de `plugins/bootstrap/hooks/test_bootstrap_hooks.sh` (`git show dea129f8 -- .claude/desacoplamento.baseline.json`). A dívida de acoplamento **já existente**: plugin que aponta pro irmão por posição, ou contagem cravada em prosa. Lido pelo check **N**, que reprova só o que aparece **fora** desta lista. É o único da família cujo cobrador não tem `--staged`: ele varre todo arquivo rastreado, e o baseline é o que impede a dívida antiga de travar trabalho novo.
+- **`.claude/suite-congela.baseline.json`** — **88 entradas, 7.433 bytes** nesta rodada (mesmo par de comandos). Já foi o maior da família; hoje não é. Congela o estado das suítes para que uma que deixe de rodar não passe despercebida.
 - **`.claude/custo-gatilho.baseline.json`** — **550 bytes**, e é o único que não é lista: as chaves são `medido_em`, `como`, `por_skill` e `total_caracteres`. Congela **quanto texto de gatilho de skill entra no contexto** — o custo que toda sessão paga antes de a primeira palavra ser digitada. ⚠️ **`medido_em` e `como` estão dentro do dado de propósito**: número de custo sem a data e o método que o produziram não é comparável com o da próxima medição.
 - **`.claude/fio-morto.baseline.json`** — **1 entrada, 74 bytes.** O menor da família. Congela o fio morto conhecido; a lista de uma entrada é o que diz que a régua está limpa hoje, não que ela nunca achou nada.
 
-**O sétimo chegou em 2026-08-21 e JÁ ESTÁ RASTREADO: `.claude/artigo8.baseline.json`** — ~104K, o maior arquivo da família; quantos achados ele congela hoje sai do comando, nunca daqui (`python3 -c "import json;d=json.load(open('.claude/artigo8.baseline.json'));print(len(d['findings']))"` → **290** nesta rodada). Congela a dívida do Artigo 8 (comando de `SKILL.md` que só roda na árvore de quem escreveu), lido pelo check **V** do `release-gate.sh`, que reprova só o achado NOVO. As chaves são `skills` (quantas a varredura alcançou) e `findings`. ⚠️ **Ele muda a cada re-congelamento e o número envelhece sozinho**: mexer numa `SKILL.md` desloca as linhas citadas e o retrato é regravado inteiro — foi o que esta onda fez ao reescrever `skills/sprint/SKILL.md`. Num clone SEM o arquivo o `--check` sai 0 dizendo *"retrato ausente ou ilegível — nada a comparar"*, isto é, o check V passaria verde sem medir nada; é justamente esse buraco que o rastreamento fechou [confirmado nesta rodada — `git ls-files '.claude/*.baseline.json'` → **7** caminhos, o sétimo entre eles].
+**O sétimo chegou em 2026-08-21 e JÁ ESTÁ RASTREADO: `.claude/artigo8.baseline.json`** — 136.711 bytes (`wc -c`), o maior arquivo da família; quantos achados ele congela hoje sai do comando, nunca daqui (`python3 -c "import json;d=json.load(open('.claude/artigo8.baseline.json'));print(len(d['findings']))"` → **370** nesta rodada). Congela a dívida do Artigo 8 (comando de `SKILL.md` que só roda na árvore de quem escreveu), lido pelo check **V** do `release-gate.sh`, que reprova só o achado NOVO. As chaves são `skills` (quantas a varredura alcançou) e `findings`. ⚠️ **Ele muda a cada re-congelamento e o número envelhece sozinho**: mexer numa `SKILL.md` desloca as linhas citadas e o retrato é regravado inteiro — foi o que esta onda fez ao reescrever `skills/sprint/SKILL.md`. Num clone SEM o arquivo o `--check` sai 0 dizendo *"retrato ausente ou ilegível — nada a comparar"*, isto é, o check V passaria verde sem medir nada; é justamente esse buraco que o rastreamento fechou [confirmado nesta rodada — `git ls-files '.claude/*.baseline.json'` → **7** caminhos, o sétimo entre eles].
 
 ⚠️ **A natureza de todos é a mesma do A5, e ela é sutil: RECONSTRUÍVEL, com julgamento embutido.** Regerar qualquer um é um comando. O que **não** se regenera é a decisão de aceitar uma piora — e essa decisão *é* o ato de recongelar. Perder o arquivo não perde dado; perde o registro de que alguém olhou e disse "isto pode ficar".
 
@@ -856,19 +896,18 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 
 ### A6 · `.claude/ata/` — 1,9M, 32 arquivos · logs de sessão
 
-- Gitignorado por `.gitignore:17`. Escrito pelo `/handoff` (`plugins/handoff/lib/extract_ata.py`), lido pelo `/project-doc` e pelo próprio `/handoff` na retomada.
+- Gitignorado pela linha `.claude/ata/` do `.gitignore`. Escrito pelo `/handoff` (`plugins/handoff/lib/extract_ata.py`), lido pelo `/project-doc` e pelo próprio `/handoff` na retomada.
 - Conteúdo: `INDEX.md` + `LOG-<uuid>.md` por sessão + um `HANDOFF-legado-*.md`.
-- **Natureza: registro de trabalho, insubstituível, sem cobertura.** É a mesma classe do journal — e a mesma razão de estar fora do git: é onde nome de cliente e caminho de máquina se acumulam sem ninguém revisar.
+- **Natureza: registro de trabalho, insubstituível, sem cobertura** — o `/handoff` passou a fechar com `devgit fechar` em projeto que tem repositório privado, mas este não tem (ver B20). É a mesma classe do journal — e a mesma razão de estar fora do git: é onde nome de cliente e caminho de máquina se acumulam sem ninguém revisar.
 
-### `.claude/intent/` — 716K · o caderno de pedidos DESTE projeto
+### `.claude/intent/` — 3,0M · o caderno ANTIGO deste projeto (o protocolo abaixo vale para o novo, em B4)
 
-- ⚠️ **Mudou de lugar (db6d37c1).** Desde a correção de segurança o estado dos gates não mora mais em `<repo>/.claude/intent/`, e sim em `<config>/intent-guard/state/<nome>-<hash do realpath da raiz>/` (`<config>` = `$CLAUDE_CONFIG_DIR` ou `~/.claude`), 0700, por usuário. Motivo: um repositório clonado podia trazer `off`, `audit-*.json` ou `ledger.jsonl` versionados ali e desligar ou pré-satisfazer os gates. O que a versão anterior gravou aqui e o git não rastreia é copiado (`ledger.jsonl`, `off`) na primeira chamada; o resto desta seção descreve o conteúdo, que não mudou, no lugar antigo.
-
-- Gitignorado por `.gitignore:22`, **e por um segundo mecanismo**: `ledger.py:ensure_exclude` escreve `.claude/intent/` no `.git/info/exclude` **local**, via `git rev-parse --git-path info/exclude` — nunca toca arquivo versionado do repo (e usa `--git-path` porque num worktree o `.git` é arquivo, não diretório). [confirmado]
-- **`ledger.jsonl`** — 429.127 bytes, **622 linhas**. Composição derivada: [confirmado]
+- 🔴 **Mudou de lugar em 2026-11-12 (commit `bc77ecdf`).** O estado dos gates não mora mais em `<repo>/.claude/intent/`, e sim em `${CLAUDE_CONFIG_DIR:-~/.claude}/intent-guard/state/<nome>-<hash do realpath da raiz>/` (B4), `0700`, por usuário. Motivo: um repositório clonado podia trazer `off`, `audit-*.json` ou `ledger.jsonl` versionados aqui e desligar ou pré-satisfazer os gates. O que a versão anterior gravou aqui e o git não rastreia foi copiado (`ledger.jsonl`, `off`) na primeira chamada. **A pasta antiga continua no disco e ninguém mais escreve nela** — o `ledger.jsonl` daqui tem mtime de 5/nov. O resto desta seção descreve o **conteúdo**, que não mudou, e vale para a casa nova.
+- Gitignorado (`git check-ignore -v .claude/intent/`). ⚠️ **O segundo mecanismo que havia — `ledger.py:ensure_exclude` escrevendo no `.git/info/exclude` local — saiu do código** junto com a mudança de casa: `grep -rn ensure_exclude plugins/intent-guard/` devolve vazio. Só sobra a menção histórica no docstring de `_migra_legado`. [confirmado]
+- **`ledger.jsonl`** — o vivo (na casa nova) tem **2.769.730 bytes**. Composição derivada nesta rodada, sobre o arquivo de `~/.claude/intent-guard/state/<nome>-<hash>/`: [confirmado]
 
   ```
-  raw 256 · classify 205 · verdict 92 · baixa 69
+  raw 1310 · classify 839 · verdict 135 · baixa 95
   ```
 - **Quatro eventos, e o estado vivo é o `fold` deles** (docstring lida): `raw` (o pedido verbatim), `classify` (vira `pedido|correcao|restricao|conversa`; só os três primeiros viram entrada `p-N`), `verdict` (`feito|parcial|nao_feito` × `confirmado|inferido` + evidência) e `baixa` (`by: auditor|usuario|substituido|receita`).
 - ⚠️ **`fold(evs, session)` filtra `pending`/`live` por sessão, e isso é conserto de bug medido:** sem o filtro, sessões paralelas no mesmo projeto compartilhavam a lista de vivos e *"uma única auditoria cobrou 3 frentes de 3 sessões"*. `entries` continua completo — o filtro é só para quem **cobra**.
@@ -891,7 +930,7 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 
 ### A11b · `.claude/.sprint/paradas.jsonl` — a PEDRA em que a missão bateu
 
-- **Uma linha por PARADA do laço do `/sprint`, append-only, gitignorado** (mesma pasta do A11, mesma linha do `.gitignore:34`). Quantas hoje: `wc -l < .claude/.sprint/paradas.jsonl`.
+- **Uma linha por PARADA do laço do `/sprint`, append-only, gitignorado** (mesma pasta do A11, mesma linha do `.gitignore`: `.claude/.sprint/`). Quantas hoje: `wc -l < .claude/.sprint/paradas.jsonl`.
 - **Cinco campos, todos obrigatórios:** `run_id` (a corrida em que parou), `desfecho` (o `stopReason`), `causa` (a causa já referendada pelo desafiador), `conserto` e `sha` (o commit que aplicou o conserto, ou o literal `sem-commit`). Campo vazio **sai 2 e não grava**. [confirmado — `ledger_corridas.py:CAMPOS_PARADA` e `registra_parada`]
 - **A parada do DONO tem válvula declarada:** `conserto: "sem-conserto"` (`SEM_CONSERTO`). A parada que só o dono resolve não tem conserto para gravar — e é a que mais interessa a ele; sem a válvula, era justamente essa que o registro recusava, e a seção "uma linha por parada" nascia incompleta. Medição declarada, não campo vazio: vazio continua reprovando. **Das 2 linhas no disco hoje, 1 usa a válvula.** [confirmado — `ledger_corridas.py:SEM_CONSERTO` + leitura do arquivo nesta rodada]
 - **É outro GRÃO, não outra cópia do A11.** A corrida é a unidade do custo; a parada é a unidade do laço — a mesma corrida pode bater em várias pedras, e uma pedra pode voltar em corridas diferentes. Por isso mora em arquivo próprio, e não como campo da linha da corrida.
@@ -901,7 +940,7 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 
 ### A11c · `.claude/.sprint/precheck.json` — o relatório do pré-check de largada
 
-- **Um arquivo por projeto, SOBRESCRITO a cada rodada** — ao contrário dos dois vizinhos append-only, aqui a pergunta não é de série: é "o motor pode largar AGORA?". Mesma pasta, mesma linha do `.gitignore:34`. [confirmado — `precheck_largada.py:grava_relatorio` abre com `"w"`]
+- **Um arquivo por projeto, SOBRESCRITO a cada rodada** — ao contrário dos dois vizinhos append-only, aqui a pergunta não é de série: é "o motor pode largar AGORA?". Mesma pasta, mesma linha do `.gitignore` (`.claude/.sprint/`). [confirmado — `precheck_largada.py:grava_relatorio` → `_grava_relatorio`, que desde 2026-11 substitui o arquivo por `escrita_segura.py:grava_texto_seguro` (temporário + `os.replace`, sem seguir symlink de arquivo nem de pasta)]
 - **Por que existe, copiado do comentário do módulo:** *"Sem isto o pré-check é conversa: as quatro passadas rodam, o dono lê na tela, e o motor larga sem que nada no disco diga que elas rodaram, ou que rodaram sobre ESTE plano."* Quem MEDIU grava (`grava_relatorio`), quem LARGA confere (`confere_largada`) — a mesma régua da prova da esteira.
 - **O conteúdo:** `marca` + `gravado_em` + `passadas` + quatro listas — `abertas` (pergunta que ainda vai ao dono), `tomadas` (achado que o registro selado A12 já respondeu), `propostas` (a rodada N+1 pediu reescrita de um passo) e `adiadas` (o que não deu para medir; não fecha a porta, mas o `--confere` o NOMEIA no texto do "livre") — e o `veredito`: `livre` ou `em-aberto`.
 - **A `marca` é o que faz o relatório VENCER na hora certa:** sha256 sobre `id`+`desc`+`pronto` dos passos **abertos** do plano + o texto do `decisoes-seladas.md` — e **nada da árvore**, porque cada tique mexe no disco e venceria o relatório por conta própria. Tique não vence; passo reescrito, passo novo e decisão selada nova vencem. [confirmado — `precheck_largada.py:marca`]
@@ -910,7 +949,7 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 
 ### Os outros de (C)
 
-- **`.claude/visual/` — 5,2M, 100 entradas** (`.gitignore:47`). As páginas HTML que o `/visual` gera. Descartável: são a apresentação, não a fonte. [confirmado — `du -sh` + `ls | wc -l` nesta rodada]
+- **`.claude/visual/` — 17M, 233 entradas** (`.gitignore`, linha `.claude/visual/`). As páginas HTML que o `/visual` gera. Descartáveis como conteúdo (são a apresentação, não a fonte), mas cada página carrega o token do daemon — ver o aviso em B2. [confirmado — `du -sh .claude/visual` + `ls .claude/visual | wc -l` nesta rodada]
 
   🔴 **O inventário deixou de ser opaco: desde 2026-08-03 ele é AUDITÁVEL, e a auditoria reprova a maioria.** `python3 plugins/visual/lib/regua_audit.py paginas` abre cada página, descobre por qual gerador ela passou e diz qual regra da régua de texto cada uma quebra. Saída desta rodada: [confirmado]
 
@@ -925,9 +964,9 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
   - **As 82 do registro de limites e as 83 de agora não são a mesma medida.** `.claude/limites-aceitos.md` (A8) congelou **99 páginas · 82 com violação** no dia da decisão; a página nº 100 (`2026-08-03-status-consolidado.html`, de hoje 16:22) entrou **depois** e traz 2 violações. ⚠️ Isso contradiz a premissa escrita do limite aceito — *"a régua passa a valer para página nova"* — e é o tipo de deriva que só aparece rodando o comando, porque o arquivo de limites guarda a saída daquele dia, não a de hoje.
   - **As 9 "sem perfil de gerador" são página digitada à mão.** Nenhum gerador as alcança, então consertá-las é editar HTML, não código — é por isso que elas entram no registro de limites em vez da fila de conserto.
   - **A auditoria não guarda nada.** É medição derivada, calculada a cada execução sobre os arquivos do disco: some junto com as páginas e volta junto com elas.
-- **`.claude/vistoria/piloto-leitor-2026-08-09.json` — 3,2K** (`.gitignore:20`). **O único arquivo de `.claude/vistoria/` que nenhum comando refaz.** É a rodada-piloto de leitura por agente sobre três pedaços (duas fixtures e o plugin `graphify-guard`), e o próprio arquivo declara, no campo `_piloto`, que ela **não liga** o leitor por agente no caminho padrão da skill — que segue congelado (`skills/vistoria/SKILL.md:119`). Julgamento escrito à mão, na mesma classe dos vereditos do gauntlet (B16). A página irmã (`vistoria-2026-08-09-piloto-leitor.html`) sai dele pela `pagina.py --rodada` e essa, sim, volta. [confirmado — campo `_piloto` do JSON]
-- **`.claude/qa-loop/telemetry.jsonl` — 3 linhas** (`.gitignore:46`). Uma linha por rodada de `/qa-loop`: `{ts, target, domain, severity_floor, max_rounds_config, rounds_run, corrections_per_round, …}`. É o insumo pra avaliar o número ideal de loops com o tempo — **insubstituível e minúsculo**, a pior combinação para ficar sem cópia.
-- **`.claude/HANDOFF.md`, `HANDOFF-guardrails.md`, `HANDOFF-project-doc.md`, `BRIEFING-review-loop-skill.md`** (`.gitignore:19-20`). São **fonte de mineração** — `journal.py:collect_handoffs` lê os bullets das seções de conhecimento (`HANDOFF_SECTIONS`: "Findings & Gotchas", "Gotchas", "Discussões e Decisões", "Detalhes Técnicos", "Contexto Extra") e os transforma em findings `handoff` — que são **154** no journal de hoje.
+- **`.claude/vistoria/piloto-leitor-2026-08-09.json` — 3,2K** (`.gitignore`, linha `.claude/vistoria/`). **O único arquivo de `.claude/vistoria/` que nenhum comando refaz.** É a rodada-piloto de leitura por agente sobre três pedaços (duas fixtures e o plugin `graphify-guard`), e o próprio arquivo declara, no campo `_piloto`, que ela **não liga** o leitor por agente no caminho padrão da skill — que segue congelado (`skills/vistoria/SKILL.md:119`). Julgamento escrito à mão, na mesma classe dos vereditos do gauntlet (B16). A página irmã (`vistoria-2026-08-09-piloto-leitor.html`) sai dele pela `pagina.py --rodada` e essa, sim, volta. [confirmado — campo `_piloto` do JSON]
+- **`.claude/qa-loop/telemetry.jsonl` — 3 linhas** (`.gitignore`, linha `.claude/qa-loop/`). Uma linha por rodada de `/qa-loop`: `{ts, target, domain, severity_floor, max_rounds_config, rounds_run, corrections_per_round, …}`. É o insumo pra avaliar o número ideal de loops com o tempo — **insubstituível e minúsculo**, a pior combinação para ficar sem cópia.
+- **`.claude/HANDOFF.md`, `HANDOFF-guardrails.md`, `HANDOFF-project-doc.md`, `BRIEFING-review-loop-skill.md`** (`.gitignore`, linhas `.claude/HANDOFF*.md` e `.claude/BRIEFING-*.md`). São **fonte de mineração** — `journal.py:collect_handoffs` lê os bullets das seções de conhecimento (`HANDOFF_SECTIONS`: "Findings & Gotchas", "Gotchas", "Discussões e Decisões", "Detalhes Técnicos", "Contexto Extra") e os transforma em findings `handoff` — que são **154** no journal de hoje.
 
 ---
 
@@ -943,7 +982,9 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
   ```
 
   O slug usa o caminho completo de propósito: **dois projetos de mesmo nome não colidem**.
-- **Formato:** uma linha `LABEL:8hex=valor` por segredo, com `\n` escapado (PEM é multilinha e quebraria o `.env`). O `8hex` é `sha1(valor)[:8]`, então o mapeamento placeholder→valor é sempre exato: mesma chave com dois valores não colide, mesmo valor dedupa. Os rótulos vistos são os das palavras-sinal que o scrubber usa (`token`, `tokens`, `secret`, `secrets`, `chaves`, `credenciais`, …). **Nenhum valor foi lido nem transcrito.**
+- **Formato:** uma linha `LABEL:8hex=valor` por segredo, com `\n` escapado (PEM é multilinha e quebraria o `.env`). Arquivo `0600` desde a criação, pasta `0700` (`journal.py:_abre_privado`, `_pasta_privada`). O `8hex` é **HMAC-SHA256 do valor com o sal desta instalação**, cortado em 8 (`journal.py:_vhash`) — não mais `sha1(valor)[:8]`: a etiqueta vai para o journal, e com SHA-1 nu de 32 bits quem tivesse o journal testava palpites offline. Dentro de uma instalação o mapeamento placeholder→valor segue exato: mesma chave com dois valores não colide, mesmo valor dedupa. Os rótulos vistos são os das palavras-sinal que o scrubber usa (`token`, `tokens`, `secret`, `secrets`, `chaves`, `credenciais`, …). **Nenhum valor foi lido nem transcrito.**
+- **O sal é um depósito próprio: `${CLAUDE_CONFIG_DIR:-~/.claude}/project-skills/journal.salt`** (`journal.py:_sal_path`; `PROJECT_DOC_SALT_FILE` troca o caminho). 32 bytes aleatórios em hex, `0600`, pasta `0700`, criado na primeira necessidade (`_sal`), aberto com `O_NOFOLLOW`; arquivo frouxo é apertado, arquivo vazio ou truncado (< 32) é reescrito. Disco só-leitura → sal só daquele processo, e a etiqueta deixa de ser estável entre execuções. [confirmado — corpo de `_sal`]
+  - ⚠️ **Natureza: insubstituível e sem backup, e o efeito da perda é silencioso.** Sal novo dá etiqueta nova para o mesmo valor: os placeholders já gravados no `findings.jsonl` (A1) deixam de casar com as linhas do arquivo-local, e o mesmo segredo passa a ter duas etiquetas. Nada acusa.
 - **Recusas:** `stash_secrets` não grava se a base resolver para pasta sincronizada (iCloud Drive, Dropbox, OneDrive, Google Drive) ou para dentro do repo — cai em `descartar` com `aviso`. Nenhum symlink no repo. `.claude/secrets/` segue no `.gitignore` só por causa de instalações antigas.
 - **Natureza: cópia, não fonte.** O valor continua onde já estava (`.env`, servidor, painel do serviço); este arquivo é conveniência do usuário, sem backup.
 
@@ -953,7 +994,7 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 
 Regra do repo: estado por-sessão em `/tmp` **tem que** ser chaveado por `session_id` — e desde 2026-08-21 (commit `bfbe936`) a regra ganhou o complemento: **payload sem `session_id` sai liberado sem escrever nada**. O fallback antigo (`session_id` ausente virava a chave literal `unknown`) criava um sentinela compartilhado entre todas as sessões sem id — o mesmo defeito do estado global que motivou o per-sessão do context-guard v1.1, só que renomeado. São **12 hooks** com o ramo novo, e o número sai do comando, nunca daqui: `grep -rl 'payload sem sessão: liberado' plugins/*/hooks/*.sh | wc -l`. [confirmado nesta rodada]
 
-As três famílias vivas:
+As famílias vivas que este doc acompanha (não é lista exaustiva — a varredura é `grep -rn 'TMPDIR\|/tmp' plugins/*/hooks/*.sh`):
 
 - **context-guard** — `/tmp/claude-context-pct-<session_id>` e `/tmp/claude-context-tok-<session_id>` (percentual e tokens da janela, escritos pelo wrapper de statusLine `context-guard-writer.sh`) e `/tmp/claude-context-warned-<session_id>` (sentinel do disparo). O `context-guard-reset.sh` apaga **só os da própria sessão** e depois poda órfãos: `find /tmp -maxdepth 1 -name 'claude-context-pct-*' -mtime +1 -delete` (idem `-tok-` e `-warned-`). O comentário registra o bug que motivou o per-sessão: um arquivo global era sobrescrito pela última statusLine a renderizar, e **uma** sessão a 80% fazia o guard bloquear **todas**. [confirmado]
 
@@ -961,7 +1002,8 @@ As três famílias vivas:
   ⚠️ **A poda não está dando conta:** `ls /tmp | grep claude-context-warned` devolve mais de 20 sentinelas de sessões mortas. A poda só roda no `SessionStart` **de uma sessão que tenha `jq`** — sem ele o script sai na primeira linha, e a limpeza nunca acontece. [confirmado]
 - **plano do `/visual`** — três sentinelas em `${TMPDIR:-/tmp}`, todas com a mesma chave `$(id -u)-${SESSION}-${PHASH}`, onde `PHASH` é o `cksum` do **diretório de planos resolvido** (não do cwd — canonicalizar path na chave é uma armadilha conhecida do repo): `claude-plan-mark-*` (marco do início da sessão, que data o "encerrado agora"), `claude-plan-nudge-*` (a cobrança já saiu nesta sessão) e `claude-plan-closed-*` (quais encerramentos já foram confirmados). Sem a terceira, o 🏁 repetia a cada turno até a sessão acabar. [confirmado em `stop-plan-status.sh` e `plan_state.py:_seen_ids`]
   - Desde 2026-09-28 há `claude-plan-brief-*`, na mesma chave: o `cksum` do último resumo impresso. Resumo igual ao anterior → o Stop cala. [confirmado — `stop-plan-status.sh`, `test_plan_hooks.sh`]
-  - ⚠️ **Uma quarta entrou em 2026-08-03, e ela é de outra natureza: guarda CONTEÚDO, não um sim/não.** `claude-plan-sessao-<uid>-<sid>-<sha1(abspath do dir)[:12]>` guarda **o id do plano** que aquela sessão escreveu por último, e é o que faz o fim de turno mostrar a frente certa num projeto com sessões paralelas. Quem grava é `plan_state.py:save()` — todo caminho de escrita de plano passa por ali —, e quem lê é o `brief`, pela **mesma** função de chave (`_sentinel_sessao`). ⚠️ Note que a chave dela usa `sha1` do path absoluto, e as três acima usam `cksum` calculado pelo shell: são esquemas diferentes de propósito, porque a nova é calculada **só em Python**, nos dois lados. Misturar os dois é que reintroduziria a divergência. [confirmado — `plan_state.py:_sentinel_sessao`, e 7 checks em `test_plan_state.py`]
+  - ⚠️ **Uma quarta entrou em 2026-08-03, e ela é de outra natureza: guarda CONTEÚDO, não um sim/não.** `claude-plan-sessao-<uid>-<sid>-<sha1(abspath do dir)[:12]>` guarda **o id do plano** que aquela sessão escreveu por último, e é o que faz o fim de turno mostrar a frente certa num projeto com sessões paralelas. Quem grava é `plan_state.py:save()` — todo caminho de escrita de plano passa por ali —, e quem lê é o `brief`, pela **mesma** função de chave (`_sentinel_sessao`). ⚠️ Note que a chave dela usa `sha1` do path absoluto, e as três acima usam `cksum` calculado pelo shell: são esquemas diferentes de propósito, porque a nova é calculada **só em Python**, nos dois lados. Misturar os dois é que reintroduziria a divergência. [confirmado — `plan_state.py:_sentinel_sessao`, e 7 checks em `test_plan_state.py`] Desde 2026-11 ela é gravada por `escrita_segura.py:grava_texto_seguro` com modo `0600`: o diretório temporário é compartilhado, e outro usuário poderia plantar um symlink nesse nome previsível — o gravador recusa o link e a marca simplesmente não sai (`plan_state.py:_marca_sessao`). A pasta é a de `tempfile.gettempdir()`, não `/tmp` cravado. [confirmado]
+- **pr-externo** — `${TMPDIR:-/tmp}/pr-externo-<session_id>-<cksum do motivo>.count`, o teto de devoluções da trava (`MAX_BLOQUEIOS=2` em `pretooluse-barra-pr-externo.sh`): passado o teto ela para de barrar e entrega a decisão ao usuário. Motivo novo zera a conta, porque a chave inclui o motivo. ⚠️ **Sem `session_id` a chave vira o literal `sem-sessao`** — o hook não tem o ramo `payload sem sessão: liberado` que a regra acima pede, então payloads sem id compartilham o contador. Sem poda. [confirmado — `pretooluse-barra-pr-externo.sh`]
 - **handoff / ata** — `~/.claude/handoff/claude-ata-session-<h>` (0600, pasta 0700; o leitor recusa dono diferente, escrita de grupo/outros e transcript fora de `projects/`), `/tmp/claude-handoff-target-<sid>`, `/tmp/claude-ata-gate-ok-<h>`.
 
 Efêmeras por definição. Nenhuma delas é entrada de nada — reconstroem-se sozinhas na sessão seguinte.
@@ -986,11 +1028,11 @@ Efêmeras por definição. Nenhuma delas é entrada de nada — reconstroem-se s
 
 ## Fora do inventário — verificado e não guarda dado
 
-- **`.claude/vistoria/` — 108K, 5 arquivos** (`.gitignore:20`, seção *registro de trabalho*). A saída da `/vistoria`: as páginas `vistoria-<data>[-<rodada>].html` e o JSON de achados que as alimenta (`medidor.py --json | pagina.py --dir .claude/vistoria`, `SKILL.md:71-72`). **Elas se regeneram rodando o medidor de novo** — são retrato do repositório de hoje, não conhecimento. ⚠️ **Rodar de novo não apaga o que está aqui:** `pagina.py:_caminho_livre` nunca sobrescreve — sem `--rodada`, a segunda rodada do mesmo dia sai como `vistoria-<data>-2.html` com aviso no stderr, então o diretório CRESCE a cada rodada e a limpeza é manual. Foi uma sobrescrita assim que comeu a página do piloto. ⚠️ **Um dos cinco é exceção e está no inventário**, em *Os outros de (C)*: `piloto-leitor-2026-08-09.json`. [confirmado — `du -sh` + `ls | wc -l` + `git check-ignore -v` nesta rodada]
+- **`.claude/vistoria/` — 172K, 6 arquivos** (`.gitignore`, linha `.claude/vistoria/`, seção *registro de trabalho*). A saída da `/vistoria`: as páginas `vistoria-<data>[-<rodada>].html` e o JSON de achados que as alimenta (`medidor.py --json | pagina.py --dir .claude/vistoria`, `SKILL.md:71-72`). **Elas se regeneram rodando o medidor de novo** — são retrato do repositório de hoje, não conhecimento. ⚠️ **Rodar de novo não apaga o que está aqui:** `pagina.py:_caminho_livre` nunca sobrescreve — sem `--rodada`, a segunda rodada do mesmo dia sai como `vistoria-<data>-2.html` com aviso no stderr, então o diretório CRESCE a cada rodada e a limpeza é manual. Foi uma sobrescrita assim que comeu a página do piloto. ⚠️ **Um dos seis é exceção e está no inventário**, em *Os outros de (C)*: `piloto-leitor-2026-08-09.json`. [confirmado — `du -sh .claude/vistoria` + `ls .claude/vistoria | wc -l` + `git check-ignore -v` nesta rodada]
 - **Nenhum banco, ORM, migration ou `docker-compose`.** O único lockfile do repo é `plugins/archify/skills/archify/package-lock.json`.
 - **`.claude-plugin/marketplace.json`** e os `plugin.json` — catálogo e metadado, escritos só por humano. Não são estado.
 - **`_shared/`** — código vendorado. Fonte, não depósito — **com uma exceção desde 2026-08-03**: `r8-tiers.json` é dado, não código, e está no inventário como A7.
-- **`pi-plugins/`** (`.gitignore:71`) — cópia local defasada de `plugins/`, explicitamente **não é fonte**. Continua fora do grafo; as 106 chaves dela que sobrevivem no `manifest.json` do graphify são entradas mortas do índice.
+- **`pi-plugins/`** (`.gitignore`, seção 5) — cópia local defasada de `plugins/`, explicitamente **não é fonte**. Continua fora do grafo; as 106 chaves dela que sobrevivem no `manifest.json` do graphify são entradas mortas do índice.
 
 ---
 
@@ -1000,14 +1042,15 @@ Efêmeras por definição. Nenhuma delas é entrada de nada — reconstroem-se s
 
 ```
 .claude/.project-doc/findings.jsonl   3,3M · 1133 eventos   (journal do conhecimento)
-.claude/intent/ledger.jsonl           429K ·  622 eventos   (caderno de pedidos)
+~/.claude/intent-guard/state/         8,3M                  (caderno de pedidos de cada
+                                      projeto; o antigo .claude/intent/ ficou congelado)
 .claude/ata/                          1,9M ·   32 arquivos  (logs de sessão)
-.claude/plans/*.plan.json             775K ·   31 planos    (o que foi feito, com prova)
+.claude/plans/*.plan.json             988K ·   32 planos    (o que foi feito, com prova)
 .claude/qa-loop/telemetry.jsonl        3 linhas             (calibração do /qa-loop)
 .claude/vistoria/piloto-leitor-*.json 3,2K                  (a rodada-piloto do leitor por
                                       agente; julgamento escrito, sem comando que o refaça)
 ~/.claude/plans/                      1,1M                  (do harness; encolhe sozinho)
-~/.claude/intent/                     264K                  (fallback de outros projetos)
+~/.claude/intent/                     2,1M                  (fallback de outros projetos)
 ~/.claude/state/forma-relato/         104K ·  20 vereditos  (o texto do que a régua reprovou)
 ~/.claude/andamento/duracoes-*.json                          (quanto cada comando demora;
                                       não se regenera por comando nenhum — só por uso)
@@ -1015,6 +1058,10 @@ Efêmeras por definição. Nenhuma delas é entrada de nada — reconstroem-se s
                                       páginas; só as de fábrica voltam, as aprendidas não)
 .claude/.sprint/corridas.jsonl        31 linhas             (custo e tempo de cada corrida)
 .claude/.sprint/paradas.jsonl          2 linhas             (pedra → conserto → corrida)
+~/.claude/project-skills/journal.salt  64 bytes            (perdido, as etiquetas ‹cofre:…›
+                                      já gravadas deixam de casar — em silêncio)
+~/.claude/dual-git/estacionados/                           (de onde trazer de volta um
+                                      projeto que saiu do disco)
 ```
 
 **Reconstruível, com custo:**
@@ -1035,6 +1082,8 @@ plugins/bootstrap/config/manifest.json  regenerado no SessionStart, MENOS as cha
                                        a resposta do dono, quando selada, mora no A12
 ~/.claude/pedro-plugins-permissions-ok  volta com um novo "sim" no /bootstrap:setup;
                                        sem ela o merge de permissões não roda
+~/.claude/pr-externo/                  refazer as seis coletas contra o GitHub; a
+                                       resposta do usuário às confirmações não volta
 ```
 
 **Descartável por desenho:**
@@ -1043,6 +1092,8 @@ plugins/bootstrap/config/manifest.json  regenerado no SessionStart, MENOS as cha
 ~/.claude/green-suite/          cache puro, TTL 24h por linha, poda de 7 dias
 ~/.claude/visual-state/         estado de UI (exceto os dois hóspedes: config.json,
                                 que é preferência, e licoes-clareza.json, que não volta)
+                                — inclui o .token do daemon (trocar só por
+                                start.sh --rotate-token, ver B2)
 ~/.claude/andamento/            interruptor + reserva + andamento, uma casa só
 ~/.claude/guardrails/           logs e contadores dos dois vigias
 ~/.claude/state/prose-ceiling/  contadores + batidas + bypass do teto
@@ -1060,7 +1111,7 @@ plugins/bootstrap/config/manifest.json  regenerado no SessionStart, MENOS as cha
 
 1. ✅ **Resolvida: o baseline dos hooks (A5) foi refeito e voltou a viajar.** Ele é rastreado (perdeu a chave `root`, que prendia o retrato a uma máquina) e o congelamento é de 2026-08-09 (`aa42385`). O que sobra de decisão é o conteúdo dele: **45 achados congelados como aceitos**, quase todos da régua de nome de hook — enquanto estiverem no baseline, o check E não os cobra de ninguém.
 2. **As 6 tags `archive/*` apontam para história órfã e não existem no remote.** Decidir se são empurradas (dando ao remote novo a rede antiga) ou descartadas junto com a história velha. Hoje elas resgatam branch só neste clone.
-3. **Dois comentários de código afirmam versionamento que o `.gitignore` desmente** — `journal.py` ("versionado — é o veículo do conhecimento") e `plan_state.py` ("VERSIONADO no git de propósito"). Quem ler o código antes do `.gitignore` conclui que há backup onde não há.
+3. **Comentários de código afirmam versionamento que o `.gitignore` desmente** — `journal.py` ("versionado — é o veículo do conhecimento", e desde 2026-11 também os comentários de `_SHA_RE`, `save_ledger`, do sal e do texto do journal — `grep -n -i versionado plugins/project-skills/lib/journal.py`) e `plan_state.py` ("VERSIONADO no git de propósito"). Quem ler o código antes do `.gitignore` conclui que há backup onde não há.
 4. **`askq-humanize.sh` e `scope-cop.sh` resolvem a MESMA pasta por expressões diferentes.** Invisível aqui (`CLAUDE_CONFIG_DIR` unset), divergente em qualquer máquina que a sete.
 5. ✅ **Resolvida: o juiz de forma (B9) passou a julgar** — 50 `julgou`, 30 `passa`, 20 reprovas, contra 12 batidas `sem texto` e zero julgamentos na rodada anterior. O furo do `check_juiz_rodou` (aprovar um log que nunca julgou) continua existindo no código; deixou de ser o estado deste disco.
 6. **Nada poda os contadores de B8 e B9**, e agora são **35** deles (15 + 20, contra 9 + 0). Os órfãos sem sufixo de B1 (`scope-cop.blockstreak`, `scope-cop.bypass`, de 2/jul) seguem fora do alcance da poda por causa do padrão com ponto.
@@ -1070,3 +1121,6 @@ plugins/bootstrap/config/manifest.json  regenerado no SessionStart, MENOS as cha
 10. **A página nº 100 de `.claude/visual/` viola a régua, e o limite aceito (A8) diz que não deveria.** O registro congela 99 páginas · 82 violando e declara *"a régua passa a valer para página nova"*; `regua_audit.py paginas` mede hoje 100 · 83, com a página nova de hoje 16:22 entre as reprovadas. Ou o gerador dela escapa da régua, ou o limite precisa ser reescrito — decidir qual.
 11. ✅ **Resolvida: o segundo escritor de A4 ganhou gatilho.** `plugins/improve-workflow/lib/plano_saida.py` agora é invocado pelo passo 8 da `SKILL.md` do próprio plugin, que colhe o veredito do dono em `~/.claude/visual-state/latest.json` e grava só o aprovado — `grep -rn 'plano_saida' plugins/ --include='*.md' --include='*.sh' --include='*.json'` devolve duas linhas, a do `improve-workflow` e a do homônimo do `vistoria`. O laço página → plano fechou. **O destino deixou de ser adivinhado:** `--dir` é obrigatório e o programa recusa sem ele, porque padrão calculado da posição do arquivo cai dentro do cache do plugin na máquina de quem instala — o plano do dono nasceria na pasta do autor da skill.
 12. **Nenhum verificador lê o `.claude/limites-aceitos.md` (A8).** Limite que deixou de valer não é acusado por ninguém: o arquivo declara o que o revoga, e quem confere é quem lembrar de rodar o comando.
+13. **O hook do `pr-externo` não tem o ramo "payload sem sessão: liberado"**: sem `session_id` o contador cai na chave literal `sem-sessao` e é compartilhado entre sessões — o mesmo defeito que a regra de `/tmp` existe para impedir.
+14. **O caderno antigo `.claude/intent/` (3,0M) ficou congelado no disco depois da migração para B4.** Ninguém escreve nem lê ali; decidir se sai, sabendo que o `_migra_legado` só copiou `ledger.jsonl` e `off`.
+15. **O sal do journal (`journal.salt`, em (D)) não tem cópia em lugar nenhum**, e perdê-lo desfaz em silêncio o vínculo entre os placeholders do `findings.jsonl` e o arquivo-local de segredos.

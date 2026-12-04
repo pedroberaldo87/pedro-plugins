@@ -30,6 +30,12 @@ scope:
   - plugins/visual/server/visual_server.mjs
   - plugins/visual/skills/visual/config.default.json
   - .claude/hook-contract.baseline.json
+  - plugins/bootstrap/hooks/post-plugin-command.sh
+  - plugins/dual-git/bin/devgit
+  - plugins/dual-git/lib/fechar.sh
+  - plugins/dual-git/hooks/sessionstart-avisa-privado.sh
+  - plugins/pr-externo/lib/pr_externo.py
+  - plugins/project-skills/lib/escrita_segura.py
 verified-by:
   - plugins/bootstrap/hooks/test_bootstrap_hooks.sh
   - plugins/bootstrap/lib/test_conformance.py
@@ -59,6 +65,32 @@ Cobertura, neste documento, significa uma coisa só: **está rastreado pelo git 
 na branch foi publicado, então o remote deixou de reter um commit só. O corte órfão continua
 verdadeiro (a história ANTERIOR a `2587006` segue fora do remote); o que caiu foi o segundo
 risco, o de "quase tudo só existe nesta máquina".
+
+⚠️ **Remedido em 2026-12-03: a história foi reescrita de novo, e todo hash citado abaixo
+(e no resto deste documento) deixou de resolver.** `git cat-file -t` falha para `2587006`,
+`196a7ca`, `f1ba311`, `d743f10`, `086351b`, `251d6ac`, `bfbe936` e os demais testados. A
+raiz de hoje é outra, com a mesma data. O bloco de 2026-08-10 logo abaixo fica como
+histórico; o estado medido neste run é este:
+
+```bash
+$ git log --reverse --format='%h %ad %s' --date=short | head -1
+2dd4123e 2026-07-31 pedro-plugins: marketplace de plugins para Claude Code
+$ git rev-list --count HEAD                          # 661
+$ git rev-list --count --all                         # 1389
+$ git rev-list --count --tags --not HEAD --remotes   # 721 — só alcançáveis por tag LOCAL
+$ git log --tags --not HEAD --remotes --reverse --format='%h %ad' --date=short | head -1
+61a20456 2026-04-07
+$ git ls-remote --heads origin | wc -l               # 5  (main entre elas)
+$ git ls-remote --tags origin | wc -l                # 0
+$ git tag -l | wc -l                                 # 30 (9 archive/ · 17 rescue/ · 4 resgate/)
+```
+
+- [confirmado] O quadro de fundo não mudou: a história anterior a 2026-07-31 (o commit mais
+  velho só-local é de 2026-04-07) e as tags de resgate seguem **só nesta máquina** — o remote
+  continua com zero tags. Das 30 tags locais, **24** não têm ancestral comum com o `HEAD`
+  (`git merge-base HEAD <tag>` vazio), todas `archive/`, `rescue/` ou `resgate/`.
+- [confirmado] `refs/heads/main` local **deixou de ser** a história antiga: hoje aponta para
+  a história nova, igual a `origin/main`. O que segura a história antiga são só as tags.
 
 ```bash
 $ git log --format='%H %cI %s' | head -1
@@ -111,37 +143,42 @@ origin	git@github.com:pedroberaldo87/pedro-plugins.git (push)
 - **Para onde:** GitHub, `pedroberaldo87/pedro-plugins`, via SSH.
 - **Offsite:** sim — o remote está fora da máquina de trabalho.
 - **Frequência:** a cada push. Não há agendamento (§1.2).
-- **Retenção:** [confirmado] hoje o remote retém **216** commits (eram 1 até 2026-08-10, quando a branch de trabalho foi publicada na `main`). Ainda não é "histórico completo do git": a história anterior ao commit órfão continua fora — ver §0.
-- **Tamanho:** [confirmado, HEAD = `196a7ca`] `du -sh .git` → **44M**; `git ls-files | wc -l` → **567** arquivos rastreados.
-  ⚠️ **Boa parte dos 44M ainda é objeto que o remote não tem** (515 commits locais contra 216 offsite), mas a distância caiu muito com a publicação de 2026-08-10.
+- **Retenção:** [confirmado, remedido em 2026-12-03] o `HEAD` — igual à `main` do remote — alcança **661** commits (`git rev-list --count HEAD`; eram 1 até 2026-08-10 e 216 depois da publicação daquele dia). Ainda não é "histórico completo do git": a história anterior ao commit órfão continua fora — ver §0.
+- **Tamanho:** [confirmado, HEAD = `cc9aefe7`] `du -sh .git` → **40M**; `git ls-files | wc -l` → **812** arquivos rastreados.
+  ⚠️ **Parte dos 40M ainda é objeto que o remote não tem** — os **721** commits só alcançáveis por tag local (§0).
 - [confirmado] `git ls-files -i -c --exclude-standard | wc -l` → **0**: nenhum arquivo ignorado ficou rastreado por engano. Essa é a régua escrita no cabeçalho do próprio `.gitignore`.
 
-Distribuição do que está rastreado hoje (derivado mecanicamente no run):
+Distribuição do que está rastreado hoje (derivado mecanicamente no run de 2026-12-03):
 
 ```bash
 $ git ls-files | awk -F/ '{print $1}' | sort | uniq -c | sort -rn
- 225 plugins
-   9 .claude
-   7 scripts
-   3 _shared
-   1 README.md   (+ GEMINI.md, AGENTS.md, .windsurfrules, .cursorrules,
-                   .gitignore, .github, .claude-plugin — 1 cada)
+ 636 plugins   # acopla-ok: saída crua do comando acima, medida no run
+  85 scripts
+  32 _shared
+  26 docs
+  17 .claude
+   3 .github
+   1 README.md   (+ README.pt-BR.md, SECURITY.md, CONTRIBUTING.md, LICENSE,
+                   GEMINI.md, AGENTS.md, .windsurfrules, .cursorrules, .gitignore,
+                   .gitattributes, assets, .claude-plugin — 1 cada)
 ```
 
 ### 1.1 · O único push automático cobre um arquivo só
 
-[confirmado] Existe **um** caminho de commit+push automático, e ele é deliberadamente estreito.
+[confirmado] Existe **um** caminho de commit+push automático (`lib/git-sync.sh`, disparado por dois gatilhos — abaixo), e ele é deliberadamente estreito.
 
 - **Ativação (não só existência):** `plugins/bootstrap/hooks/hooks.json` registra o hook `SessionStart` apontando para `${CLAUDE_PLUGIN_ROOT}/hooks/session-sync.sh`, e o plugin está ligado na máquina:
   ```bash
   $ python3 -c "import json;print(json.load(open('~/.claude/settings.json'.replace('~','$HOME')))['enabledPlugins']['bootstrap@pedro-plugins'])"
   True
   ```
-  Versão em `plugins/bootstrap/.claude-plugin/plugin.json`: **1.8.5**.
+  Versão em `plugins/bootstrap/.claude-plugin/plugin.json`: **1.17.32** (lida em 2026-12-03).
 - **Cadeia:** `session-sync.sh` → fetch barato → `pull --rebase --autostash` → `lib/apply.sh` → `lib/snapshot.sh` → `lib/git-sync.sh`.
+- **Um segundo gatilho, mesmo destino.** O array `PostToolUse` do mesmo `hooks.json` (matcher `Bash`) registra `hooks/post-plugin-command.sh`: depois de um `claude plugin` que muda instalação, ele roda o mesmo `lib/snapshot.sh` → `lib/git-sync.sh`, sem throttle. O que ele empurra é o mesmo arquivo único descrito abaixo. [confirmado — cabeçalho e `GIT_SYNC_SH` de `post-plugin-command.sh`]
 - **Throttle:** `session-sync.sh` define `THROTTLE_SECONDS="${PEDRO_PLUGINS_THROTTLE_SECONDS:-86400}"` e pula o ciclo se o último sync foi há menos que isso **e** o remote não avançou. Bypass literal do arquivo: `PEDRO_PLUGINS_FORCE_SYNC`.
 - **O que ele empurra:** `lib/git-sync.sh` define `MANIFEST_REL="plugins/bootstrap/config/manifest.json"` e commita com `git commit --only "$MANIFEST_REL"`. Nenhum outro arquivo é estagiado, por desenho. Trabalho não commitado nunca é salvo por este caminho.
 - **Guarda anti-propagação:** em `session-sync.sh`, se `apply.sh` sai com código ≠ 0 o snapshot é pulado inteiro — senão um manifest regenerado a partir de estado degradado viraria "nova verdade" para as outras máquinas. O script ainda assim dá `touch "$LAST_SYNC_FILE"` para não repetir a tentativa a cada sessão.
+- **Item pendente também pula o snapshot (desde 2026-11-11).** O `SessionStart` deixou de instalar marketplace ou plugin de terceiro: `apply.sh` sem `--install-new` só imprime as linhas `pendente: marketplace|plugin …`, e `session-sync.sh` as junta numa mensagem que manda rodar `/bootstrap`. Com `PENDENTES` não vazio o snapshot é pulado, pelo mesmo motivo da falha — regenerar o manifest a partir do que esta máquina tem apagaria do repositório os itens que ela ainda não instalou. O gatilho do `PostToolUse` faz a mesma conferência (`apply.sh --listar-pendentes`) e pula snapshot **e** push. **Consequência de durabilidade:** numa máquina com pendência o manifest para de ser empurrado por qualquer dos dois gatilhos até o `/bootstrap` instalar a lista. [confirmado — `session-sync.sh` e `post-plugin-command.sh`; teste abaixo]
 - **Snapshot preserva chave mantida à mão, por REGRA e não por enumeração.** `lib/snapshot.sh` regenera o manifest com `jq -n` e depois relê o arquivo do disco:
   ```bash
   GENERATED_KEYS='["version","description","marketplaces"]'
@@ -154,7 +191,7 @@ $ git ls-files | awk -F/ '{print $1}' | sort | uniq -c | sort -rn
   ($antigos + $m.plugins) | group_by(.name) | map(if length > 1 then .[1] else .[0] end)
   ```
   O comentário no código dá o motivo: não há como distinguir *desinstalado* de *a CLI não listou desta vez*, então a leitura segura é a que nunca remove. Rede sobre a rede: se o total ainda assim encolher, o script loga `warning: manifest encolheu N -> M (não deveria: a união é aditiva)` — alarme, não bloqueio.
-- **Coberto por teste** [confirmado, rodado nesta sessão]:
+- **Coberto por teste** [confirmado, rodado em 2026-12-03]:
   ```
   $ bash plugins/bootstrap/hooks/test_bootstrap_hooks.sh
   -- snapshot preserva chave mantida a mao
@@ -162,7 +199,11 @@ $ git ls-files | awk -F/ '{print $1}' | sort | uniq -c | sort -rn
     ok   skills sobrevive ao snapshot
   -- round-trip: o snapshot devolve o manifest inteiro
     ok   2a rodada e idempotente
-  36 ok · 0 FAIL
+  -- o SessionStart avisa do que é novo e não instala nada sozinho
+    ok   o manifest não foi reescrito pelo snapshot
+  -- I1: post-plugin-command nao faz snapshot nem push com item pendente
+    ok   com item pendente o hook nao roda snapshot nem push
+  104 ok · 0 FAIL
   ```
 
 **Consequência de durabilidade:** para todo o resto do repo (código dos plugins, docs, scripts) o push é **manual**. E para os depósitos do §3 não é que o push seja manual — é que **não há push a dar**: eles não estão no índice.
@@ -187,14 +228,22 @@ $ grep -rniE "crontab|systemd|launchd|launchctl|pg_dump|mysqldump|restic|borg|rs
 
 **Não há crontab, unit/timer de systemd, plist de launchd, nem script de dump/rsync/restic/borg. A única cópia é o push.**
 
+### 1.3 · O repositório privado do `dual-git` — implementado, inativo NESTE repositório
+
+Mecanismo novo de 2026-11-13: o plugin `dual-git` dá a um projeto um segundo git, **privado**, só para `.claude/` — controle em `.git/dev.git`, ou `git config devgit.modo unico` em projeto que não publica código. `devgit fechar "<mensagem>"` (`lib/fechar.sh`) faz `add` + `commit` + `push` só de `.claude/`; `/handoff` passou a rodá-lo no fim do SALVAR quando `devgit` está no caminho de comandos (passo 4b do `SKILL.md`); e o `SessionStart` do plugin (`hooks/sessionstart-avisa-privado.sh`, kill-switch `DEVGIT_AVISO=0`) diz quantos arquivos e commits do privado estão sem envio.
+
+- **Neste repositório não está ligado** [confirmado em 2026-12-03]: `.git/dev.git` não existe e `git config devgit.modo` volta vazio — `devgit` sai 2 aqui. O plugin está habilitado na máquina (`dual-git@pedro-plugins: True` em `enabledPlugins`), mas sem privado criado ele não copia nada. **Todo o §3 continua sem cobertura.**
+- **O que ele cobriria, se ligado:** os depósitos dentro de `<projeto>/.claude/` que o público ignora — atas, handoffs, planos, journal, saída do `/visual` (§3.2, §3.4, §3.5, §3.7b, §3.19). No modo com `.git/dev.git`, o `devgit` grava `/secrets/` e `/worktrees/` no `info/exclude` do privado a cada chamada (bloco `if [ "$unico" -eq 0 ]` de `plugins/dual-git/bin/devgit`); no modo único nada é gravado ali, e quem decide o que fica fora é o `.gitignore` do próprio projeto. Não alcança nada de `~/.claude/`.
+- **Cobertura real só com remoto:** sem `origin` no privado, `fechar.sh` commita e sai 1 com *"o commit ficou só neste disco"* — mesma máquina do risco.
+
 ---
 
 ## 2 · Ativos COM cobertura
 
 ### 2.1 · Código dos plugins — `plugins/**`
 
-- [confirmado] **225** arquivos rastreados sob `plugins/`, presentes no commit que o remote tem.
-- Inclui os hooks, as skills, as libs Python e a fonte compartilhada `_shared/`, que passou de **3** para **7** arquivos rastreados nesta rodada: `collect_engine.py`, `green-cache.sh`, `r8-tiers.md`, mais `r8-tiers.json` (§2.5), `r8_tiers.py`, `regua_texto.py` e `test_regua_texto.py`. [confirmado, `git ls-files _shared`]
+- [confirmado, 2026-12-03] **636** arquivos rastreados sob `plugins/` (`git ls-files plugins | wc -l`), presentes no commit que o remote tem.
+- Inclui os hooks, as skills, as libs Python e a fonte compartilhada `_shared/`, com **32** arquivos rastreados hoje (`git ls-files _shared | wc -l`), `r8-tiers.json` (§2.5) entre eles.
 - Cobertura real: perder a máquina e clonar de novo devolve o código dos plugins tal como está hoje.
 
 ### 2.2 · Catálogo do marketplace — `.claude-plugin/marketplace.json`
@@ -210,7 +259,7 @@ $ grep -rniE "crontab|systemd|launchd|launchctl|pg_dump|mysqldump|restic|borg|rs
 
 ### 2.3 · Documentação gerada — `docs/*.md` e `.claude/CLAUDE.md`
 
-- [confirmado, remedido em 2026-08-20] **A doc desceu para `docs/` na raiz** (a casa da doc mudou; `.claude/docs/` deixou de existir neste repo — quem precisa do caminho pergunta ao resolvedor `casa_da_doc`, ver `architecture.md`). Continua tudo rastreado, então a cobertura é a mesma: `git ls-files docs` devolve os `.md` canônicos (arquitetura, runtime, patterns, data-stores, durability, constituição, quality-goals e os aprovados do ex-post) mais `docs/fluxos/` e `docs/prototipo/`. Sob `.claude/` restam **15** arquivos rastreados — índice (`CLAUDE.md`), limites, baselines, `settings.json` e os hooks do gate com suas suítes; nenhum doc:
+- [confirmado, remedido em 2026-08-20] **A doc desceu para `docs/` na raiz** (a casa da doc mudou; `.claude/docs/` deixou de existir neste repo — quem precisa do caminho pergunta ao resolvedor `casa_da_doc`, ver `architecture.md`). Continua tudo rastreado, então a cobertura é a mesma: `git ls-files docs` devolve os `.md` canônicos (arquitetura, runtime, patterns, data-stores, durability, constituição, quality-goals e os aprovados do ex-post) mais `docs/fluxos/` e `docs/prototipo/`. Sob `.claude/` restam **17** arquivos rastreados (`git ls-files .claude | wc -l`, 2026-12-03) — índice (`CLAUDE.md`), limites, o registro `decisoes-seladas.md`, baselines, `settings.json`, os hooks do gate com suas suítes e o hook de SessionStart `sessionstart-avisa-cadeia.sh` com a sua; nenhum doc de projeto (a lista exata sai de `git ls-files .claude`):
   ```bash
   $ git ls-files docs | wc -l    # os docs, agora na raiz
   $ git ls-files .claude         # índice, baselines, hooks do gate — sem docs
@@ -263,6 +312,7 @@ Depósito **novo em 2026-08-20**. Ver `data-stores.md §A12`.
 - 🟢 **Coberto quando existe** — não está no `.gitignore`, então nasce rastreado e viaja em todo clone e em todo espelho da §1. **Neste repositório ele já existe e viaja rastreado** (`git ls-files .claude/decisoes-seladas.md` → listado; 34 linhas seladas): a cobertura está exercida, não só pronta. [confirmado nesta rodada] <!-- acopla-ok: saida crua de comando citada como prova, e o proprio texto diz que o que vale e o comando -->
 - **Por que precisa viajar com o clone:** quem consulta é um programa que roda na máquina de quem clonou (`decisoes_seladas.py consultar`), a partir da raiz do projeto. Registro que ficasse em `~/.claude/` daria uma decisão do dono válida numa máquina e inexistente na outra — e a pergunta repetida voltaria justamente na máquina nova.
 - **Insubstituível.** É fala do dono, com data e fonte: nenhum comando a regera. Mesma classe da §2.6, e com a mesma consequência — perder o arquivo é perder o motivo, não um número.
+- **Viajar com o clone tem o outro lado, e o código passou a tratá-lo (2026-11-14).** Num clone o arquivo chega de fora, então `consultar` só responde com a linha cuja frase-chave normalizada é a própria pergunta; o que casa de leve sai de `sugerir`, que o chamador mostra ao dono e nunca aplica. E `selar` grava por `anexa_texto_seguro`, que recusa escrever através de symlink. [confirmado — docstrings de `decisoes_seladas.py:consultar` e `sugerir`]
 
 
 ---
@@ -271,16 +321,16 @@ Depósito **novo em 2026-08-20**. Ver `data-stores.md §A12`.
 
 Cada bloco abaixo diz o mesmo em variações: existe no disco desta máquina, não existe em lugar nenhum além dela.
 
-### 3.1 · A história anterior do repo — `refs/heads/main` local + as 6 tags `archive/*`
+### 3.1 · A história anterior do repo — as tags locais `archive/*`, `rescue/*` e `resgate/*`
 
-- [confirmado] **395** commits fora do alcance do remote; `refs/heads/main` local aponta para `f1ba311`, com **291** commits.
+- [confirmado, remedido em 2026-12-03] **721** commits só alcançáveis por tag local (`git rev-list --count --tags --not HEAD --remotes`); o mais velho é de 2026-04-07. `refs/heads/main` local já não guarda a história antiga — aponta para o mesmo commit da `main` do remote (§0). São **30** tags locais e **zero** no remote; **24** delas não têm ancestral comum com o `HEAD`.
 - [confirmado] As tags de resgate do `/branches` (`archive/<branch>-<data>`) existem localmente e **não** no remote. `plugins/branches/skills/branches/SKILL.md` documenta a rede como "toda branch apagada vira `archive/<branch>-<data>`" e é explícito que apagar no remoto é decisão separada — hoje a tag em si também é local-only.
-- [confirmado] `git for-each-ref` ainda lista remote-tracking refs (`origin/feat/...`) que **o remote não tem mais**: são refs locais defasadas, não cobertura.
-- Perder a máquina perde: o histórico de por que cada decisão foi tomada, e a única forma de ressuscitar as 6 branches arquivadas.
+- [confirmado, remedido em 2026-12-03] As refs `origin/*` locais casam com o remote: `git for-each-ref refs/remotes` lista `origin/HEAD` mais **5** branches, e `git ls-remote --heads origin` devolve as mesmas **5**. Nenhuma ref remota local está defasada — e nenhuma delas carrega a história das tags acima.
+- Perder a máquina perde: o histórico de por que cada decisão foi tomada, e a única forma de ressuscitar as branches arquivadas.
 
 ### 3.2 · Journal do project-doc — `.claude/.project-doc/`
 
-- [confirmado] Ignorado por `.gitignore:21`. `du -sh` → **4,8M**; `findings.jsonl` com **1133** linhas; ao lado, `ledger.json`, `lint-allow.txt` e um diretório `backups/` (também local).
+- [confirmado] Ignorado por `.gitignore:27` (`git check-ignore -v`, 2026-12-03). `du -sh` → **4,8M**; `findings.jsonl` com **1133** linhas; ao lado, `ledger.json`, `lint-allow.txt` e um diretório `backups/` (também local).
 - Natureza (de `plugins/project-skills/lib/journal.py`): append-only. `append_events()` só escreve linhas novas; `fold()` reconstrói o estado vivo por id, em ordem cronológica — `discovered` cria, `invalidated` mata sem apagar, `curated` sobrepõe o texto; `live_findings()` filtra o que sobrou vivo e aplica a curadoria.
 - Isso corta pela raiz a perda *parcial* (nada é reescrito) e não faz nada contra a perda *total* do arquivo.
 - ⚠️ O docstring do módulo ainda descreve o journal como "versionado — é o veículo do conhecimento" (`state_dir()`); [confirmado] no `.gitignore` de hoje ele **não é**. A intenção do código e a regra do repo divergem, e a regra é que vale.
@@ -288,13 +338,14 @@ Cada bloco abaixo diz o mesmo em variações: existe no disco desta máquina, n�
 
 ### 3.3 · Grafo do graphify — `graphify-out/`
 
-- [confirmado] Ignorado por `.gitignore:44` (seção *retrato desta máquina — regenerável, e carimba caminho absoluto e hostname*). `du -sh` → **75M**, o maior depósito local do projeto.
+- [confirmado] Ignorado por `.gitignore:56` (`git check-ignore -v`, 2026-12-03; seção *retrato desta máquina — regenerável, e carimba caminho absoluto e hostname*). `du -sh` → **75M**, o maior depósito local do projeto.
 - Regenerável por `graphify update . --force` (AST, sem LLM). A perda custa tempo de recomputação, não conhecimento — [inferido] a passada com LLM do `/graphify` é a parte cara, e essa sim não é reconstruída pelo `update`.
 
 ### 3.4 · Atas de sessão — `.claude/ata/`
 
 - [confirmado] Ignorado por `.gitignore:17`. **32** arquivos, **1,9M**.
 - Escritas pelo `/handoff` (`plugins/handoff/lib/extract_ata.py`). Nenhuma cópia.
+- Desde 2026-11-14 o `/handoff` fecha com `devgit fechar` (passo 4b do `SKILL.md`), que levaria as atas para o repositório privado — **neste repositório o privado não existe** (§1.3), então o passo sai 2 e segue sem cópia.
 
 ### 3.5 · Planos ticáveis — `.claude/plans/*.plan.json` e `~/.claude/plans/`
 
@@ -302,9 +353,10 @@ Cada bloco abaixo diz o mesmo em variações: existe no disco desta máquina, n�
 - ⚠️ **Costura desalinhada, verificada nos dois lados** [confirmado, reconferido nesta rodada]: o docstring de `plugins/project-skills/lib/plan_state.py` diz que o plano mora em `<raiz>/.claude/plans/<id>.plan.json` e é "VERSIONADO no git de propósito: a dor é perda". `git check-ignore -v .claude/plans/` devolve `.gitignore:18`. O motivo escrito no `.gitignore` (registro de trabalho, com nome de cliente e caminho de máquina) venceu; o comentário do código ficou para trás.
 - 🔴 **O que está sem cobertura AUMENTOU nesta rodada, e não em bytes.** O arquivo passou a guardar cinco campos novos por tarefa (`requisito`, `pronto`, `grupo`, `pendencia`, `decidido`) e um bloco `requisitos` no topo do plano. O bloco é a **fonte de requisitos** para projeto sem documento separado — *"o caso deste repositório, que não tem PRD"* [confirmado, docstring de `_requisitos_do_plano`]. Ou seja: num projeto assim, o `.plan.json` deixa de ser só o registro do que foi feito e passa a ser **o único lugar onde o que o sistema deve fazer está escrito**. Perdê-lo passou a perder também o pedido, não só a execução. E a dependência ficou mais forte nesta rodada: a skill `handoff` passa a **copiar verbatim** o `pronto` e a `pendencia` do arquivo para o documento de retomada, em vez de redigi-los de novo — sem o arquivo, a sessão seguinte volta a inventar o critério de pronto. [confirmado — `plugins/handoff/skills/handoff/SKILL.md` + `plugins/handoff/lib/test_handoff_skill.py`]
 - [confirmado, derivado nesta rodada] **Os campos saíram do papel: 568 tarefas (de 744) nos 31 planos trazem `requisito` e `pronto`, 17 arquivos têm o bloco `requisitos` no topo e 63 tarefas têm `decidido`.** A exposição descrita acima deixou de ser só do formato — é conteúdo de hoje, e é conteúdo sem cópia. O `grupo` (58) e a `pendencia` (10) saíram do zero nesta rodada, e entram na mesma exposição.
-- O que o formato protege sozinho: `save()` escreve em `<path>.tmp` e faz `os.replace()` — escrita atômica, então falha no meio não corrompe o plano. `merge()` recusa renomear um id existente sem `--rename`, mantém nós que não vieram no `init` novo e **recarrega do arquivo tudo o que o `init` omitiu** — um init que esquece não apaga histórico, pelo mesmo motivo que não apaga a prova. `cmd_tick()` exige `--evidencia` com pelo menos `EVIDENCE_MIN = 8` caracteres e recusa tarefa com decisão em aberto; `erros_do_plano()` fecha a mesma porta no `init`, recusando `status: "done"` com prova abaixo do mesmo teto. `cmd_reabrir()` desfaz uma decisão registrada em `decidido`, devolvendo-a a `pendencia` — reversibilidade por construção, não por backup.
+- O que o formato protege sozinho: `save()` grava por `grava_json_seguro` → `escrita_segura.py:grava_texto_seguro`, que cria o temporário com `mkstemp` (nome aleatório) na mesma pasta e faz `os.replace()` — escrita atômica, então falha no meio não corrompe o plano; e destino que já é symlink é recusado em voz alta em vez de gravado "através" (2026-11-11). O id do plano só vira nome de arquivo se passar em `id_de_arquivo_ok` (sem barra, sem `..`). `merge()` recusa renomear um id existente sem `--rename`, mantém nós que não vieram no `init` novo e **recarrega do arquivo tudo o que o `init` omitiu** — um init que esquece não apaga histórico, pelo mesmo motivo que não apaga a prova. `cmd_tick()` exige `--evidencia` com pelo menos `EVIDENCE_MIN = 8` caracteres e recusa tarefa com decisão em aberto; `erros_do_plano()` fecha a mesma porta no `init`, recusando `status: "done"` com prova abaixo do mesmo teto. `cmd_reabrir()` desfaz uma decisão registrada em `decidido`, devolvendo-a a `pendencia` — reversibilidade por construção, não por backup.
 - 🔴 **A perda mais cara deste depósito não era o disco falhar: era o próprio programa apagar.** Até a rodada de consertos, `merge()` preservava uma lista fixa de campos no nó e apenas `created`/`status` no topo — então **o segundo `init` do mesmo plano apagava, calado, o bloco `requisitos`, o `closed_at` e o `detail` de toda fase**. Num projeto sem documento separado, o bloco `requisitos` é *o único lugar onde o que o sistema deve fazer está escrito* (parágrafo acima): perdê-lo não era só perder texto — desligava também o portão que recusa citação a requisito inexistente, porque sem fonte a checagem não roda. Os 31 planos no disco carregam **138 blocos `detail`** que estavam nessa exposição. Hoje a preservação vale para toda chave ausente, e apagar de propósito é declarar a chave **vazia**. [confirmado — `plan_state.py:merge`; os 138 derivados com `json.load` sobre os 31 arquivos nesta rodada]
 - **Leitura tem porta única que nomeia o estrago:** `le_plano()` converte arquivo ilegível ou JSON inválido em erro com o CAMINHO e a CAUSA, dizendo que o conserto é à mão *"porque é o registro do que já foi feito, e nada aqui o reescreve"* — em vez do traceback que não dizia sequer qual arquivo estava torto. `list_plans()` segue engolindo o arquivo quebrado de propósito: um byte errado não pode derrubar a listagem dos outros 12. [confirmado]
+- ⚠️ **Desde 2026-11-11 há um segundo jeito de um plano sumir da listagem sem sumir do disco:** `list_plans()` pula, com aviso só no stderr, o arquivo cujo campo `id` difere do nome (`<id>.plan.json`), e `pick_plan()` recusa abri-lo pedindo conserto à mão — quem grava deriva o caminho do `id`, e um `id` divergente escolheria onde o plano cai. O arquivo continua inteiro; o que se perde é a visibilidade até alguém corrigir o campo. [confirmado — `plan_state.py:list_plans` e `pick_plan`]
 - 🟡 **A `evidence` ganhou FORMA em 2026-08-03, e isso muda o que se perde junto com o arquivo.** `cmd_tick()` passou a recusar prova acima de `BULLET_MAX = 140` caracteres num bloco só — a condição é `len(ev) > BULLET_MAX and len(prova_bullets(ev)) < 2`, e `prova_bullets` quebra só onde quem escreveu já separou (`\n`, ` · `, `; `, ` + `). **Saída crua de comando passa inteira**, porque já vem quebrada; o teto morde o texto redigido pelo modelo. [confirmado, `plugins/project-skills/lib/plan_state.py:cmd_tick`]
 - **Consequência de durabilidade: a prova ficou mais densa e continua sem cópia.** A recusa empurra a `evidence` para saída de comando e sha em vez de parágrafo — mais verificável e menos reescrevível de memória. Um plano perdido antes custava uma narrativa que alguém poderia recontar; hoje custa o registro literal do comando que rodou e do que ele devolveu, que ninguém reconstitui de cabeça.
 - ⚠️ **O teto vem de fora do módulo** (`from regua_texto import BULLET_MAX`, e `DESC_MAX = BULLET_MAX`), da cópia vendorada que mora ao lado do `plan_state.py`, em `plugins/project-skills/lib/` — uma das **10** que o `sync-shared.sh` mantém. Perder a cópia não perde plano, mas faz o `plan_state.py` parar de importar: a régua compartilhada virou dependência de execução do depósito, não só do renderizador. [confirmado]
@@ -312,7 +364,7 @@ Cada bloco abaixo diz o mesmo em variações: existe no disco desta máquina, n�
 - 🟢 **Uma classe de corrupção silenciosa fechou em 2026-08-09:** `save()` passou a escrever `status: "todo"` em toda tarefa que chegar sem o campo. Antes, tarefa sem `status` sumia das contagens — *"não é feita, não é pendente, e a soma por fora erra"*, medido no dia em que duas tarefas sem o campo fizeram **218 virar 217**. **Consequência de durabilidade:** o arquivo no disco deixou de poder guardar uma tarefa invisível, e a normalização mora no ponto por onde **toda** escrita passa, não em cada comando — quem gravar por um caminho novo herda a correção sem saber que ela existe. [confirmado, `plugins/project-skills/lib/plan_state.py:save`]
 - [confirmado, medido nesta rodada] O depósito cresceu de 25 para **31** planos (**775K**), e hoje há **um só** `status: "active"` (`2026-08-12-os-quatro-itens`) — o impasse dos dois ativos simultâneos, que era o estado do disco na rodada anterior, se desfez (20 `done`, 6 `abandoned`). ⚠️ Outros **quatro** arquivos continuam abertos sem status nenhum (`2026-08-05-constituicao-e-onda-0`, `2026-08-05-portabilidade-windows`, `2026-08-06-doc-em-apresentacao`, `2026-08-06-os-quatro-issues-que-sobraram`), e o que se perde com eles é o mesmo: nada os copia.
 - Nada disso é cobertura: protege contra o plano *virar outro*, não contra o arquivo sumir.
-- Coberto por teste [confirmado, rodado nesta sessão]: `python3 plugins/project-skills/lib/test_plan_state.py` → `OK` (**348** asserções `ok`, contra 322 na rodada anterior; a última impressa é `plano 'done' com todo passo provado passa`) e `python3 plugins/project-skills/lib/test_cobertura.py` → `OK` (**73** asserções `ok`, contra 68; a última impressa é `e no plural`).
+- Coberto por teste [confirmado, rodado em 2026-12-03]: `python3 plugins/project-skills/lib/test_plan_state.py` → `OK` (**386** asserções `ok`, por `grep -c '^\s*ok'` na saída; eram 348) e `python3 plugins/project-skills/lib/test_cobertura.py` → `OK` (**73** asserções `ok`, mesma contagem).
 
 #### 3.5.1 · O calculador do fio — `plugins/project-skills/lib/cobertura.py`
 
@@ -342,7 +394,7 @@ Nasceram nesta rodada e levaram a família de baselines de dois para seis. Anato
 - 🟢 **O sétimo, `.claude/artigo8.baseline.json` (2026-08-21), ENTROU no índice e passou a ter a mesma cobertura dos outros** — enquanto esteve de fora, o check **V** saía 0 em qualquer clone sem o arquivo, verde por falta de retrato e não por mérito; hoje o retrato viaja com o repositório. Quantos achados ele congela sai do comando, nunca daqui [confirmado nesta rodada — `git ls-files '.claude/*.baseline.json'` → **7** caminhos, o sétimo entre eles].
 - **Consequência prática:** os checks que leem esses retratos — inclusive o **E**, do contrato dos hooks — funcionam em qualquer clone.
 - **RPO/RTO:** o mesmo do repositório — perde-se o que não foi commitado, e restaurar é um `git checkout`.
-- ⚠️ **O que a perda custa é a DECISÃO, não o dado.** Regerar qualquer um é um comando; um retrato regenerado do zero aceita, em silêncio, o estado atual — inclusive a regressão que alguém tinha barrado ontem. Vale sobretudo para o `desacoplamento.baseline.json`, cujas 95 entradas são dívida que alguém leu e decidiu tolerar.
+- ⚠️ **O que a perda custa é a DECISÃO, não o dado.** Regerar qualquer um é um comando; um retrato regenerado do zero aceita, em silêncio, o estado atual — inclusive a regressão que alguém tinha barrado ontem. Vale sobretudo para o `desacoplamento.baseline.json`, cujas entradas são dívida que alguém leu e decidiu tolerar — **71** hoje (`python3 -c "import json;print(len(json.load(open('.claude/desacoplamento.baseline.json'))))"`, 2026-12-03; a última leva entrou com o plugin `pr-externo`).
 
 ### 3.21 · Worktrees das frentes de missão — `~/.claude/worktrees/<repo>/<id-do-plano>`
 
@@ -364,20 +416,23 @@ Nasceu em 2026-08-08. Anatomia em `data-stores.md §B13`.
 - **RPO: total. RTO: semanas de uso** — para o `duracoes-*.json`. Apagar não quebra funcionalidade — o narrador do fluxo 19 volta a sair só com o relógio, sem estimativa —, mas a memória recomeça do zero e só volta com o tempo. Para os efêmeros, RTO é a próxima missão.
 - **Nada acusa a perda.** Não há verificador que leia esta pasta; um `rm -rf` passaria despercebido até alguém notar que as estimativas sumiram. É lacuna declarada, não cobertura.
 
-### 3.7 · Ledger do intent-guard — `<projeto>/.claude/intent/`
+### 3.7 · Ledger do intent-guard — `${CLAUDE_CONFIG_DIR:-~/.claude}/intent-guard/state/<nome>-<hash>/`
 
-- [confirmado] Duplamente invisível: `.gitignore:22` **e** `.git/info/exclude:18` (`.claude/intent/`). O segundo é escrito pelo próprio código: `ensure_exclude()` em `plugins/intent-guard/lib/ledger.py` resolve `git rev-parse --git-path info/exclude` e acrescenta a linha — ignore **local**, nunca tocando arquivo versionado.
-- [confirmado] **57** arquivos, **716K**: `ledger.jsonl`, os `audit-*.json` e seus marcadores `.applied`.
+- 🔴 **Mudou de casa em 2026-11-12, e saiu de vez de qualquer árvore versionável.** `ledger.py:_estado_do_projeto` monta a pasta POR USUÁRIO: `<config>/intent-guard/state/<nome-da-raiz>-<12 hex do sha256 do realpath da raiz>/`, criada `0700` por `_mkdir_privado`. O motivo escrito no código e no `SKILL.md`: um repositório clonado não pode desligar nem pré-satisfazer os gates com arquivo versionado. `ensure_exclude()` deixou de existir — o código não escreve mais no `.git/info/exclude`. [confirmado — `plugins/intent-guard/lib/ledger.py`] Anatomia em `data-stores.md §B4`.
+- **Migração, uma vez só:** `_migra_legado` copia `ledger.jsonl` e `off` da casa antiga **apenas se o git não os rastreia** e só quando a pasta nova ainda não existe; `audit-*.json` fica para trás (é carimbado com o tree-hash do momento e se refaz). **A casa antiga não é apagada.** [confirmado — `test_estado_fora_do_repo.py`, 19 ok, entre eles `off versionado não migra`]
+- [confirmado, medido em 2026-12-03] Estado deste repositório na casa nova (`d="$(python3 plugins/intent-guard/lib/ledger.py resolve-dir --cwd "$PWD")"`): **8** arquivos (`ls -A "$d" | wc -l`), **3,7M** (`du -sh "$d"`), `ledger.jsonl` com **2380** linhas (`wc -l < "$d/ledger.jsonl"`), pasta `drwx------`.
+- [confirmado] A casa antiga, `<projeto>/.claude/intent/`, continua no disco como resto: **79** entradas (`ls -A .claude/intent | wc -l`), **3,0M** (`du -sh .claude/intent`), ainda duplamente invisível — `.gitignore:33` **e** `.git/info/exclude:18`, linha que a versão anterior escreveu e que nada remove.
+- **Consequência de durabilidade:** a cobertura segue **nenhuma**, mas o motivo mudou de natureza — antes estava fora do índice por regra do `.gitignore`; hoje mora em `~/.claude/`, como todo o bloco (B), e nem o privado do `dual-git` (§1.3) o alcançaria.
 - Natureza: append-only com lock. `append()` só escreve; `fold()` deriva o estado vivo; `locked()` faz o load+append atômico, evitando ids `r-N`/`p-N` duplicados quando hooks concorrentes chamam ao mesmo tempo.
 - ⚠️ **A trava passou a ter duas implementações e um teto, em 2026-08-10, e isso muda o que ela GARANTE.** Onde há `fcntl` (POSIX) é `flock(LOCK_EX)`, exclusão de verdade. Onde não há — Windows —, é um diretório `ledger.lock.d` criado com `os.mkdir`, atômico em qualquer sistema de arquivos. **Nos dois caminhos a espera tem teto de 5 s, e estourado o teto o programa segue SEM a trava**: a escolha está escrita no código (*id duplicado é incômodo visível, missão pendurada é dano*) e o efeito de durabilidade é que **id duplicado é desfecho possível**, não impossível — sob concorrência alta e sustentada, o append continua, o arquivo não corrompe, mas dois eventos podem nascer com o mesmo `r-N`. Quem lê o ledger não pode assumir id único como invariante forte.
-- [confirmado] O plugin está **desligado** nesta máquina (`intent-guard@pedro-plugins: False` em `enabledPlugins`) — o ledger existente é histórico parado, não fluxo vivo.
-- Coberto por teste [confirmado, rodado nesta sessão]: `python3 plugins/intent-guard/lib/test_ledger.py` → `test_ledger: OK`.
+- [confirmado, 2026-12-03] O plugin está **ligado** nesta máquina (`intent-guard@pedro-plugins: True` em `enabledPlugins`) — o ledger da casa nova é fluxo vivo; o da casa antiga é histórico parado.
+- Coberto por teste [confirmado, rodado em 2026-12-03]: `python3 plugins/intent-guard/lib/test_ledger.py` → `test_ledger: OK`; `python3 plugins/intent-guard/lib/test_estado_fora_do_repo.py` → `19 ok, 0 falhas`.
 
 #### 3.7a · O fallback do caderno — `~/.claude/intent/<slug-do-cwd>/`
 
 `[TODO: sem cobertura declarada]` — o bloco existia no `data-stores.md §B6` e não tinha par aqui. Declarado agora.
 
-- **O que é:** o mesmo ledger do §3.7, para os `cwd` que **não** têm raiz de projeto. `ledger.py:intent_dir` só cai aqui quando `project_root(cwd)` devolve vazio; num repositório git o caderno vive em `<projeto>/.claude/intent/`. **Nada de pedro-plugins está aqui** — os slugs no disco são de outros caminhos. [confirmado — `ls ~/.claude/intent`]
+- **O que é:** o mesmo ledger do §3.7, para os `cwd` que **não** têm raiz de projeto. `ledger.py:intent_dir` só cai aqui quando `project_root(cwd)` devolve vazio; com raiz de projeto o caderno vive na pasta por usuário do §3.7. ⚠️ Este caminho usa `~/.claude` fixo (`expanduser`), não `CLAUDE_CONFIG_DIR` como o do §3.7. **Nada de pedro-plugins está aqui** — os slugs no disco são de outros caminhos. [confirmado — `ls ~/.claude/intent`]
 - 🔴 **Cobertura: NENHUMA, e é estruturalmente pior que a do §3.7.** O caderno do projeto ao menos mora dentro de uma árvore que alguém poderia versionar por decisão; este mora fora de qualquer repositório por construção — não há índice a que ele pudesse pertencer.
 - **RPO = ∞, RTO = irrecuperável.** Mesma natureza do §3.7: histórico de intenção, append-only, sem regenerador. Perder é perder.
 
@@ -385,7 +440,8 @@ Nasceu em 2026-08-08. Anatomia em `data-stores.md §B13`.
 
 `[TODO: sem cobertura declarada]` — citados no `data-stores.md` (região C) e sem par aqui até agora.
 
-- [confirmado] Ignorados por `.gitignore:22` e `:20`, na seção *registro de trabalho*. `git check-ignore -v .claude/HANDOFF.md` → `.gitignore:22`.
+- [confirmado, 2026-12-03] Ignorados por `.gitignore:24` e `:26`, na seção *registro de trabalho*. `git check-ignore -v .claude/HANDOFF.md` → `.gitignore:24`.
+- O `devgit fechar` do passo 4b do `/handoff` os levaria ao privado; aqui o privado não existe (§1.3).
 - 🔴 **Sem cobertura**, e a perda não é só do texto: eles são **fonte de mineração** do journal (`journal.py:collect_handoffs` lê os bullets das seções de `HANDOFF_SECTIONS` e os transforma em findings do tipo `handoff`). Perder os arquivos **depois** da mineração preserva os findings já colhidos no §3.2; perder os dois é perder o conhecimento e a fonte de uma vez.
 - **Por que ficam fora do índice:** é a mesma regra que tira as atas — registro de sessão acumula nome de cliente e caminho de máquina sem ninguém revisar, e este repositório é público.
 
@@ -404,7 +460,8 @@ Nasceu em 2026-08-08. Anatomia em `data-stores.md §B13`.
 ### 3.10 · Estado do live-sync do `/visual` — `~/.claude/visual-state/`
 
 - [confirmado] `plugins/visual/server/visual_server.mjs` define `const STATE_DIR = path.join(os.homedir(), '.claude', 'visual-state')` e escreve `<session>.json` mais um `latest.json` a cada POST do browser.
-- [confirmado] **282** arquivos, **1,3M**. Continua sem prune.
+- [confirmado, remedido em 2026-12-03] `ls ~/.claude/visual-state | wc -l` → **616**, `du -sh` → **3,1M**. Continua sem prune.
+- **Um arquivo novo aqui, `.token` (2026-11-11), e ele é segredo, não estado.** `visual_server.mjs` cria `STATE_DIR` em `0700` e o `TOKEN_FILE` em `0600` (quem chegar primeiro entre `start.sh`, `visual_page.py` e o daemon); toda requisição a `/state` tem que trazer o valor no cabeçalho `X-Visual-Token`, e a página gerada o leva embutido. **Perder:** um token novo nasce na próxima criação; [inferido da leitura de `loadToken`/`tokenOk`, não exercitado] o daemon lê o token uma vez ao subir, então página gerada com o token antigo deixa de falar com ele até ser regerada. Sem cópia, e é o certo — backup de segredo seria a exposição.
 - Costura verificada nos dois lados [confirmado]: `visual_server.mjs` escreve `latest.json`; `plugins/guardrails/hooks/scope-cop.sh` lê o mesmo caminho — `VISUAL_STATE="$HOME/.claude/visual-state/latest.json"` — para descobrir se há plano em curso. Um lado escreve, o outro lê, hoje.
 - Perda: o estado por sessão é descartável (o HTML é regerado); o `config.json` é o que dói menos e some mais fácil.
 
@@ -433,10 +490,11 @@ Nasceu em 2026-08-08. Anatomia em `data-stores.md §B13`.
 
 ### 3.12 · Logs dos vigias de edição e de pergunta — `~/.claude/guardrails/`
 
-- [confirmado] **680K**. `plugins/guardrails/hooks/scope-cop.sh` define `HOOK_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/guardrails"`, com `MODE_FILE="$HOOK_DIR/scope-cop.mode"` e `LOG_FILE="$HOOK_DIR/scope-cop.log"`; `plugins/guardrails/hooks/askq-humanize.sh` usa `HOOK_DIR="$HOME/.claude/guardrails"` e `LOG_FILE="$HOOK_DIR/askq.log"`.
+- [confirmado, remedido em 2026-12-03] **3,3M** (`du -sh ~/.claude/guardrails`). `plugins/guardrails/hooks/scope-cop.sh` define `HOOK_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/guardrails"`, com `MODE_FILE="$HOOK_DIR/scope-cop.mode"` e `LOG_FILE="$HOOK_DIR/scope-cop.log"`; `plugins/guardrails/hooks/askq-humanize.sh` usa `HOOK_DIR="$HOME/.claude/guardrails"` e `LOG_FILE="$HOOK_DIR/askq.log"`.
 - ⚠️ [confirmado] Os dois resolvem o diretório de forma **diferente**: o scope-cop respeita `CLAUDE_CONFIG_DIR`, o askq usa `$HOME` fixo. Numa máquina com `CLAUDE_CONFIG_DIR` setado, os dois logs caem em pastas distintas.
 - Auto-poda embutida: ambos truncam o log (`tail -n 2000` no scope-cop, `tail -n 1000` no askq). O arquivo não cresce sem limite — e isso significa que **o registro antigo já é descartado por desenho**, antes de qualquer questão de backup.
 - Ao lado dos logs há sentinelas por sessão (`scope-cop.blockstreak.<session-id>`, `askq.count.<session-id>`), descartáveis.
+- 🟡 **O `askq.log` virou dado privado em 2026-11-11** — guarda o `tool_input` cru (pergunta, prévia de código, texto colado). O askq roda sob `umask 077` e aperta a pasta para `700` e o log para `600`. O scope-cop não faz o mesmo: medido hoje, a pasta está `drwx------` (efeito do askq) e o `scope-cop.log` segue `-rw-r--r--`. Não muda a cobertura (nenhuma); muda o que uma cópia ingênua desta pasta exporia.
 
 ### 3.13 · Batidas do juiz de forma do relato — `~/.claude/state/forma-relato/`
 
@@ -563,7 +621,7 @@ Nasceu em 2026-08-02 com `plugins/visual/hooks/stop-anuncio-sem-acao.py`. Ver `d
 
 ### 3.16 · Kill-switches e flags de modo
 
-- [confirmado] `~/.claude/intent-guard/mode` e `~/.claude/context-guard/mode` existem como diretórios na máquina; o `SKILL.md` do intent-guard descreve `off`/`on` no arquivo `mode` (vale para todas as sessões, sem reload) e `.claude/intent/off` para desligar por projeto.
+- [confirmado, remedido em 2026-12-03] `~/.claude/intent-guard/mode` e `~/.claude/context-guard/mode` **não existem** hoje (`ls` falha nos dois) — os dois guardas estão no padrão, ligados. O `SKILL.md` do intent-guard descreve `off`/`on` no arquivo `mode` (vale para todas as sessões, sem reload) e, para desligar por projeto, o arquivo `off` **na pasta por usuário do §3.7** (`ledger.py resolve-dir --cwd $PWD` diz qual) — não mais em `.claude/intent/off`: um `off` versionado num clone não desliga nada.
 - Nomes de env var, copiados literalmente dos arquivos lidos: `PROSE_CEILING` (`=0` derruba o hook inteiro), `PROSE_CEILING_MAX` (só ajusta o número — `TETO_PADRAO = 6`; valor 0 ou lixo cai no padrão), `FORMA_RELATO` (`=0` kill-switch, `=interno` é o desligamento silencioso do subprocesso do próprio juiz), `FORMA_RELATO_MODEL`, `FORMA_RELATO_STATE`, `CLAUDE_CONFIG_DIR`, `GREEN_SUITE_DIR`, `GREEN_SUITE_TTL_SECS`, `PEDRO_PLUGINS_REPO`, `PEDRO_PLUGINS_FORCE_SYNC`, `PEDRO_PLUGINS_THROTTLE_SECONDS`, `PEDRO_PLUGINS_VERBOSE`, `PEDRO_PLUGINS_HOOK_RUNNING`, `PROJECT_DOC_COFRE_DIR`.
 - Sem cobertura, e o efeito da perda é inverter comportamento em silêncio — não perder dado. Mesma classe do §3.11.
 
@@ -639,10 +697,24 @@ Entrou no inventário em 2026-08-21 (commit `bfbe936`, o pente fino). Escrita **
 - **RPO: irrelevante. RTO: um comando** — o `/bootstrap:setup` mostra a lista do que o merge acrescenta (`apply-config.sh --listar`) e regrava a marca com o de acordo.
 - **Por que ela existe fora do repo, e é correto assim:** a marca é o consentimento de *quem instala*, por máquina — versioná-la no marketplace seria distribuir o "sim" de uma pessoa como default de todas. Mesma lógica do `arsenal.md` (§3.16c).
 
+### 3.16i · Dossiê do PR externo — `${CLAUDE_CONFIG_DIR:-~/.claude}/pr-externo/<repo>__<branch>.json`
+
+Entrou com o plugin `pr-externo` em 2026-11-19. Ver `data-stores.md §B19` para a anatomia.
+
+`[TODO: sem cobertura declarada]` — fora do repo, sem cópia, sem backup. Detalhe abaixo.
+
+- **O que é:** um JSON por par repositório + branch, com as seis provas que o motor junta antes de um PR para repositório de terceiro. Escrito por `pr_externo.py:grava` (temporário `.tmp` + `os.replace`), casa em `casa_dos_dossies` com override por `PR_EXTERNO_DIR`. [confirmado — `plugins/pr-externo/lib/pr_externo.py`; o plugin está ligado nesta máquina e a pasta tem **1** dossiê (`ls ~/.claude/pr-externo | wc -l`, 2026-12-03)]
+- **Perder falha FECHADO, nunca aberto.** Sem dossiê, o hook de PreToolUse barra a abertura do PR (*"não existe dossiê para a branch"*) — a direção do erro está escrita no cabeçalho do módulo: liberar o que devia barrar é o erro caro. Nada é publicado por engano; o custo é refazer as provas. [confirmado — `pr_externo.py`, o ramo `if not d: return BARRA`]
+- **RPO: total. RTO: rerodar a skill** — as provas são coletadas de novo do GitHub e do repositório, exceto os julgamentos registrados à mão (ex.: o veredito de cada duplicata), que voltam a ser pedidos.
+
 ### 3.17 · Destino dos secrets — política do usuário
 
 - [confirmado] Revisto em 2026-11: o cofre no iCloud saiu. O destino agora é política do usuário (`~/.claude/project-skills/segredos.json`, `journal.py segredos`): `descartar` (padrão), `gerenciador` (nada no disco; a doc aponta o item) ou `arquivo-local` (0600 em `~/.claude/project-skills/segredos/`, recusa pasta sincronizada e pasta do repo). O nome do arquivo (só `arquivo-local`) é `<basename>-<8 hex do sha1 do path absoluto>.env`, para dois projetos homônimos não colidirem.
 - **Sem backup, de propósito.** O arquivo é cópia; a fonte do valor é o `.env`/servidor/gerenciador. Pasta sincronizada é recusada para o segredo não sair da máquina.
+- 🟡 **Depósito novo ao lado, o sal da etiqueta — `${CLAUDE_CONFIG_DIR:-~/.claude}/project-skills/journal.salt` (2026-11-11).** A etiqueta `‹cofre:LABEL:xxxxxxxx›` que fica no journal passou a ser HMAC-SHA256 com um sal desta instalação (32 bytes aleatórios em hex, `0600`, pasta `0700`), criado na primeira necessidade por `journal.py:_sal`; override por `PROJECT_DOC_SALT_FILE`. Medido hoje: o arquivo existe, 64 bytes, `-rw-------`. [confirmado]
+  - **Sem cópia, e é o certo** — o sal existe para nunca sair da máquina; quem tivesse o journal e o sal voltaria a poder testar palpites contra a etiqueta.
+  - **O que a perda custa:** um sal novo nasce sozinho, sem erro. A partir daí o mesmo valor ganha etiqueta diferente, e as já gravadas no journal deixam de ser recalculáveis. No modo `arquivo-local` o efeito é concreto: `stash_secrets` deduplica pela chave (`LABEL:hash`), então o mesmo segredo volta a ser gravado em linha nova. [confirmado — leitura de `_sal` e `stash_secrets`; não exercitado]
+- A política em si (`segredos.json`) tem override por `PROJECT_DOC_SEGREDOS_CFG`, e o destino do modo `arquivo-local` por `PROJECT_DOC_COFRE_DIR`.
 - O símbolo `scrub()` é o que alimenta o destino: scorer em camadas (PEM → connection string → JWT → prefixos de provider → par JSON → `chave=valor` → prosa perto de token de alta entropia → token de alta entropia sem rótulo → cofre; `‹revisar?›` só para o de cara de código). Política declarada no código: *nomes e contexto SIM, valores NÃO*.
 - Coberto por teste [confirmado, rodado nesta sessão]: `python3 plugins/project-skills/lib/test_journal.py` → `TODOS OS 123 CHECKS PASSARAM`.
 
@@ -655,8 +727,8 @@ Entrou no inventário em 2026-08-21 (commit `bfbe936`, o pente fino). Escrita **
 
 ### 3.19 · Saída do `/visual`, do qa-loop e da vistoria no repo — `.claude/visual/`, `.claude/qa-loop/`, `.claude/vistoria/`
 
-- [confirmado] Ignorados por `.gitignore:47` e `.gitignore:46`, na seção *retrato desta máquina*. `.claude/visual/` tem **100** arquivos (**5,2M**) nesta rodada, contra 84 na anterior; `.claude/qa-loop/` tem **4,0K**.
-- **Cobertura: NENHUMA, e é a resposta certa.** `git check-ignore -v .claude/visual/` devolve `.gitignore:47` — o diretório mora na árvore de trabalho, parece protegido e está fora do índice. Não há push a dar, não há cópia em lugar nenhum, e nenhum backup o alcança. [confirmado]
+- [confirmado] Ignorados por `.gitignore:58` e `.gitignore:57` (`git check-ignore -v`, 2026-12-03), na seção *retrato desta máquina*. `.claude/visual/` tem **100** arquivos (**5,2M**) nesta rodada, contra 84 na anterior; `.claude/qa-loop/` tem **4,0K**.
+- **Cobertura: NENHUMA, e é a resposta certa.** `git check-ignore -v .claude/visual/` devolve `.gitignore:58` — o diretório mora na árvore de trabalho, parece protegido e está fora do índice. Não há push a dar, não há cópia em lugar nenhum, e nenhum backup o alcança. [confirmado]
 - **A perda continua barata, e agora dá pra dizer por quê com número.** São HTML de apresentação, não fonte: quem os produz é o `/visual` a partir do plano (§3.5) e do estado do disco, que são os depósitos que de fato importam. Perder as 100 páginas custa reapresentação, não conhecimento.
 - 🟡 **O que MUDOU nesta rodada não é a cobertura — é que a ausência dela passou a ter consequência mensurável.** Desde 2026-08-03 o diretório é auditável por `python3 plugins/visual/lib/regua_audit.py paginas`, que mede cada página contra a régua de texto. Saída desta sessão: **100 páginas · 83 com violação** (1283 duas-frases · 1042 teto-140 · 16 conectivo · 9 páginas sem perfil de gerador). [confirmado, rodado nesta sessão]
 - **O vizinho `.claude/vistoria/` (108K, 5 arquivos, `.gitignore:20`) é o mesmo caso com UMA exceção.** As três páginas e o JSON de achados voltam rodando `medidor.py --json | pagina.py --dir .claude/vistoria`; o `piloto-leitor-2026-08-09.json`, não — ele é a rodada-piloto do leitor por agente, julgamento escrito à mão, e nenhum comando o refaz. Cobertura: nenhuma, para os dois. [confirmado — `git check-ignore -v .claude/vistoria/` → `.gitignore:20`, e o campo `_piloto` do JSON]
@@ -682,19 +754,23 @@ Números por classe, todos derivados dos mecanismos acima. [inferido] onde não 
 [confirmado] **Nenhuma restauração de backup foi exercitada nesta sessão, e não há procedimento de restauração escrito no repo.** O que foi exercitado e passou:
 
 ```bash
-$ bash plugins/bootstrap/hooks/test_bootstrap_hooks.sh      # 36 ok · 0 FAIL
-$ python3 plugins/bootstrap/lib/test_conformance.py         # 59 ok · 0 FAIL
+$ bash plugins/bootstrap/hooks/test_bootstrap_hooks.sh      # 104 ok · 0 FAIL
+$ python3 plugins/bootstrap/lib/test_conformance.py         # 57 ok · 0 FAIL
 $ python3 plugins/intent-guard/lib/test_ledger.py           # test_ledger: OK
+$ python3 plugins/intent-guard/lib/test_estado_fora_do_repo.py  # 19 ok, 0 falhas
 $ python3 plugins/project-skills/lib/test_journal.py           # TODOS OS 123 CHECKS PASSARAM
 $ python3 plugins/project-skills/lib/test_plan_state.py             # OK
 $ python3 plugins/project-skills/lib/test_cobertura.py              # OK
+$ python3 plugins/handoff/lib/test_handoff_skill.py                 # OK
 ```
+
+(Rodados de novo em 2026-12-03.)
 
 O `test_ledger.py` ganhou nesta rodada o caso que prova a regra de leitura da marca do §3.14-b — e ele é do tipo que protege contra o pior modo de falha: com o diretório de estado vazio, `furos_da_regua()` tem que devolver `(0, 0, 0)`, e o comentário nomeia o defeito histórico que a asserção fecha — *"foi assim que o `bypass.log` ausente virou o elogio 'nenhuma resposta furou o teto' com o teto furado"*. Com as duas fontes semeadas, `fontes == 2` e o total é 3 (2 furos do teto + 1 reprovação do juiz; `passa` e `nao e relato` não contam). [confirmado, li os três casos]
 
 Esses testes provam **round-trip de estado** (o snapshot devolve o manifest inteiro e é idempotente; o fold do journal reconstrói o estado vivo; o ledger sobrevive a append concorrente) — não provam restauração a partir de cópia, porque cópia não existe.
 
-O caso mais próximo de restauração exercitado é o round-trip do manifest: `plugins/bootstrap/hooks/test_bootstrap_hooks.sh` roda o snapshot duas vezes e afirma `pedro-plugins continua com N plugins`, `graphify-guard continua desligado`, `intent-guard continua desligado`, `2a rodada e idempotente` — **70 ok · 0 FAIL** neste run. É a prova de que uma máquina nova reconstruída pelo manifest chega ao mesmo estado — para os **terceiros**, que é o que o manifest cobre.
+O caso mais próximo de restauração exercitado é o round-trip do manifest: `plugins/bootstrap/hooks/test_bootstrap_hooks.sh` roda o snapshot duas vezes e afirma `pedro-plugins continua com N plugins`, `graphify-guard preserva enabled=false`, `intent-guard preserva enabled=true`, `2a rodada e idempotente` — **104 ok · 0 FAIL** no run de 2026-12-03. É a prova de que uma máquina nova reconstruída pelo manifest chega ao mesmo estado — para os **terceiros**, que é o que o manifest cobre.
 
 ⚠️ **O `N` não está cravado no teste, e essa é a única razão de a asserção não ter apodrecido.** A suíte deriva o número do próprio manifest na hora (`jq "[…] | .plugins[] | length"`), então o catálogo pôde ir de 19 para 24 sem quebrar nada. Um teste que carimbasse `19` teria ficado vermelho no primeiro plugin novo — ou, pior, teria sido "consertado" trocando o número, que é a forma de a asserção deixar de medir o que dizia medir.
 
@@ -704,7 +780,7 @@ O caso mais próximo de restauração exercitado é o round-trip do manifest: `p
 
 Ordenado por custo da perda, do pior para o mais barato:
 
-- 🔴 **A história do repo até hoje** — 395 commits e 6 tags de resgate, só nesta máquina (§0, §3.1). Irrecuperável e sem substituto.
+- 🔴 **A história anterior do repo** — 721 commits só alcançáveis pelas 30 tags locais (archive/rescue/resgate), nenhuma no remote (§0, §3.1, medido em 2026-12-03). Irrecuperável e sem substituto.
 - 🔴 **Journal do project-doc** (4,8M, 1133 eventos) e **aprendizado cross-projeto do qa-loop** — conhecimento acumulado, não regenerável, zero cobertura (§3.2, §3.9).
 - 🔴 **Atas, planos ticáveis e ledger do intent-guard** — registro de decisão com prova anexada; append-only protege contra corrupção, não contra sumiço (§3.4, §3.5, §3.7). ⚠️ **Os planos subiram de classe nesta rodada:** com o bloco `requisitos` no topo do arquivo, num projeto sem PRD o `.plan.json` passou a ser também o único lugar onde o *pedido* está escrito, não só a execução (§3.5).
 - 🔴 **Os 20 vereditos de reprovação do juiz de forma** — texto livre descrevendo cada defeito, sem cópia e sem regenerador; era contagem na rodada anterior, virou corpus nesta (§3.13).
