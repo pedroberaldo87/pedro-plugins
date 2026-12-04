@@ -1,6 +1,6 @@
 ---
-generated: 2026-09-28
-generated-commit: 6dc2abc
+generated: 2026-12-03
+generated-commit: 32bcbfd1
 project: pedro-plugins
 scope:
   - .gitignore
@@ -44,7 +44,7 @@ verified-by:
   - plugins/project-skills/lib/test_plan_state.py
   - plugins/project-skills/lib/test_cobertura.py
   - plugins/handoff/lib/test_handoff_skill.py
-doc-sig: pedro-plugins/.gitignore@gen=3.8#7de52cf3
+doc-sig: pedro-plugins/.gitignore@gen=3.8#7539c9d8
 ---
 
 # Durabilidade
