@@ -1,6 +1,6 @@
 ---
 generated: 2026-08-21
-generated-commit: 47e05c1718f1efec75015dbeb052b61175d91af4
+generated-commit: abc1ef3e
 project: pedro-plugins
 authored-by: human
 status: ready
@@ -8,6 +8,7 @@ requisito: W-2
 scope:
   - plugins/*/hooks/*.sh
   - scripts/test_sem_jq.sh
+reviewed: 2026-12-04
 ---
 
 # Onde a falta do `jq` calava um gate
