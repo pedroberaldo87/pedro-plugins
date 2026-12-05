@@ -24,7 +24,7 @@ And walls of terminal text turned into pages you can actually read.
 
 **26 plugins · Markdown + Shell + Python · no build step, no package manager.**
 
-The 26 plugins add up to **38 skills** — 20 ship exactly one, `visual` ships two, `2op` ships three, `project-skills` ships thirteen, and `graphify-guard`, `vision` and `dual-git` ship none.
+The 26 plugins add up to **38 skills** — 20 ship exactly one, `visual`, `2op` and `project-skills` ship more than one, and `graphify-guard`, `vision` and `dual-git` ship none.
 
 A monorepo: each subdirectory of `plugins/` is an independent plugin, distributed through the `.claude-plugin/marketplace.json` catalog.
 
@@ -140,7 +140,7 @@ Everything else is in [All plugins](#usage-the-plugins). Commands, trigger phras
 |:---|:---|
 | Let you install one plugin at a time; each one stands on its own | Need a build step, a package manager or a server of its own |
 | Enforce its rules with hooks and programs that refuse, not only with prose that asks | Translate the skills: commands, trigger phrases and skill text are in Portuguese |
-| Run on macOS, Linux and Windows, with CI on all three | Send anything anywhere on its own: only `sec` (public vulnerability databases) and `vision` (the server you point it at) call out, plus the `git` and `gh` commands you ask for |
+| Run on macOS, Linux and Windows, with CI on all three | Send anything anywhere on its own: only `sec` (public vulnerability databases) and `vision` (the server you point it at) call out, plus the `git` and `gh` commands you ask for, `fallow` (downloads the `fallow` tool from the npm registry when you run it), `slides` (the deck loads its icons and fonts from a CDN when you open it), and `bootstrap`, which runs `git fetch` on the marketplace at every session start (and, if you keep a source clone of this repository, `git pull` and, when the plugin list changed, `git push` on it) |
 | Keep its state outside the plugin folder (`~/.claude/`, or the temp folder, per session) | Touch your global `~/.claude/CLAUDE.md`, except through `/bootstrap:setup`, which keeps a dated backup |
 
 ---
@@ -226,8 +226,9 @@ claude plugin install bootstrap@pedro-plugins
 /bootstrap:setup
 ```
 
-Expected result on a blank machine: **25 plugins enabled + 1 disabled by default**
-(`graphify-guard`), plus the third-party marketplaces listed in the manifest.
+Expected result on a blank machine: **every plugin in the manifest enabled, except the ones disabled by default**
+(`graphify-guard`), plus the third-party marketplaces listed in the manifest. The enabled + disabled
+pair comes from `python3 -c "import json;ps=[p for m in json.load(open('plugins/bootstrap/config/manifest.json'))['marketplaces'] if m['name']=='pedro-plugins' for p in m['plugins']];e=sum(bool(p.get('enabled')) for p in ps);print(e,'+',len(ps)-e)"`.
 
 > ⚠️ **If you see `sync incompleto: N operações falharam` ("incomplete sync: N operations failed"), run `/bootstrap:setup` again.**
 > Measured on a clean install: the first run left one third-party marketplace behind and the
@@ -307,19 +308,18 @@ Everything is optional; the defaults work. These are the variables and files the
 
 Plugins marked **⚙️** register hooks that run **on their own** (no slash command) — see [Automatic hooks](#automatic-hooks). The rest are invoked on demand through a slash command / skill.
 
-One ships **disabled by default** in the `bootstrap` recipe and you enable it if you want:
+What ships **disabled by default** in the `bootstrap` recipe, for you to enable if you want:
 `graphify-guard` (it needs an external binary, see above).
 Enable: `claude plugin enable <name>@pedro-plugins`.
 
-In `lixeiro` the skill is called `/faxina` (*the cleanup*). Three plugins ship none —
-`graphify-guard` only has hooks, `vision` only has the `see_image` tool and `dual-git` only has commands (`devgit`, `devgit-trava`, `devgit-iniciar`, `devgit-voltar`) and a session-start notice. `visual` ships two
-and `2op` ships three. And `project-skills` ships thirteen, so it gets its own section right below.
+In `lixeiro` the skill is called `/faxina` (*the cleanup*). The plugins with no skill:
+`graphify-guard` only has hooks, `vision` only has the `see_image` tool and `dual-git` only has commands (`devgit`, `devgit-trava`, `devgit-iniciar`, `devgit-voltar`) and a session-start notice. `project-skills` ships the largest set, so it gets its own section right below.
 
 Command names, trigger phrases and skill text are in Portuguese (the author's language); the descriptions here are translated.
 
 ### project-skills — a project's whole lifecycle
 
-A single plugin with **thirteen skills**, covering a project's life from the first agreement
+A single plugin with **a whole set of skills** (`ls -d plugins/project-skills/skills/*/SKILL.md | wc -l`), covering a project's life from the first agreement
 to the review of what was written. They talk to each other by plugin name, never by a path to
 the neighbour's folder, and they all judge against the project's law and agreements — read
 from `.claude/docs/` on the spot, never copied into the skill.
@@ -461,7 +461,13 @@ The catalog lives in `.claude-plugin/marketplace.json` at the root — each plug
 
 ### Code shared between plugins
 
-Code that is truly common lives in `_shared/` at the root and is **vendored** into each consumer by `scripts/sync-shared.sh` — copied, **not imported at runtime**, because Claude Code isolates each plugin in the cache. There are 32 source files in `_shared/`, spread over 116 copies in 46 destination folders: `resolve-plugin.sh` (finds a sibling plugin's folder) lives in 18 plugins; `hook-json.sh` (reads the hook payload without depending on `jq`) and `regua_texto.py` (the ruler that refuses prose) in 12 each; `collect_engine.py` (transcript reading, project-root resolution) in `handoff` and `project-skills`. `_shared/` is the source of truth: edit there and run `scripts/sync-shared.sh` (`--check` catches drift between the source and the copies).
+Code that is truly common lives in `_shared/` at the root and is **vendored** into each consumer by `scripts/sync-shared.sh`:
+- copied, **not imported at runtime**, because Claude Code isolates each plugin in the cache;
+- the source files in `_shared/` that get vendored (`sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -v '^ *#' | grep '::' | sed 's/.*:://; s/"//g' | sort -u | wc -l`) are spread over 118 copies in 47 destination folders;
+- `resolve-plugin.sh` (finds a sibling plugin's folder) is the most widespread, followed by `hook-json.sh` (reads the hook payload without depending on `jq`) and `regua_texto.py` (the ruler that refuses prose);
+- copies per file: `sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -v '^ *#' | grep '::' | sed 's/.*:://; s/"//g' | sort | uniq -c | sort -rn`;
+- `collect_engine.py` (transcript reading, project-root resolution) lives in `handoff` and `project-skills`;
+- `_shared/` is the source of truth: edit there and run `scripts/sync-shared.sh` (`--check` catches drift between the source and the copies).
 
 ---
 

@@ -359,14 +359,14 @@ Typography inherits JetBrains Mono from the SVG root. Sizes: 11–12px component
 
 ## Onde o arquivo mora, e como ele se chama
 
-Destino sempre pelo passo 0 (`resolve-dir.sh "$PWD" archify` → `<raiz>/.claude/archify/`).
-O **nome** depende de que tipo de diagrama é, e essa distinção é o que mantém a pasta
-navegável em vez de virar um monte:
+Destino pelo resolvedor que o **tipo** pede. O **nome**
+também depende do tipo, e essa distinção é o que mantém a pasta navegável em vez de virar
+um monte:
 
-| Tipo | Nome | Por quê |
-|---|---|---|
-| **Documentação viva** — o organismo, um aplicativo, um fluxo nomeado | `organismo.html` · `app-<nome>.html` · `fluxo-<slug>.html` | Nome **estável**: a atualização SOBRESCREVE. Um diagrama por assunto, sempre o atual. |
-| **Avulso** — diagrama de uma conversa, de uma proposta, de um estudo | `AAAA-MM-DD-<assunto>.html` | Tem data porque é registro de um momento, e conviver com o de ontem é o ponto. |
+| Tipo | Destino | Nome | Por quê |
+|---|---|---|---|
+| **Documentação viva** — o organismo, um aplicativo, um fluxo nomeado | `. "<pasta desta skill>/lib-casa-da-doc.sh" && casa_da_doc "$(git rev-parse --show-toplevel)" fluxos` (a pasta `fluxos` dentro da casa versionada da doc, decisão do dono de 2026-08-13; o resolvedor só responde o caminho, crie com `mkdir -p`) | `organismo.html` · `app-<nome>.html` · `fluxo-<slug>.html` | Nome **estável**: a atualização SOBRESCREVE. É doc: entra no commit de conteúdo, nunca em pasta de sessão que morre no `/clear`. |
+| **Avulso** — diagrama de uma conversa, de uma proposta, de um estudo | `resolve-dir.sh "$PWD" archify` (`<raiz>/.claude/archify/`) | `AAAA-MM-DD-<assunto>.html` | Tem data porque é registro de um momento, e conviver com o de ontem é o ponto. |
 
 Nome com data para documentação viva acumula uma cópia por rodada e ninguém sabe qual é a
 boa. Nome estável para diagrama avulso apaga o de ontem. Escolha pelo tipo, não pelo gosto.
@@ -400,10 +400,10 @@ Arquivo: `app-<nome-da-unidade>.html`.
 
 **3 · Função principal — quando a doc já a nomeia.** Não invente o recorte: uma função
 principal é um **fluxo que a documentação do projeto já descreve** como fluxo ponta a
-ponta. Neste repositório, são os cabeçalhos de `.claude/docs/runtime.md`:
+ponta. São os cabeçalhos do `runtime.md` da casa da doc (`docs/` ou `.claude/docs/`, quem responde é o resolvedor):
 
 ```bash
-grep -c '^## ' .claude/docs/runtime.md      # quantos fluxos a doc nomeia
+grep -c '^## ' "$(. "<pasta desta skill>/lib-casa-da-doc.sh" && casa_da_doc "$(git rev-parse --show-toplevel)" runtime.md)"      # quantos fluxos a doc nomeia
 ```
 
 Cada um vira um `workflow` ou um `sequence` — `workflow` quando o fluxo é uma sequência de

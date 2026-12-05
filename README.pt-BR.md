@@ -24,7 +24,7 @@ E paredes de texto no terminal viram páginas que dá para ler.
 
 **26 plugins · Markdown + Shell + Python · sem build, sem package manager.**
 
-Os 26 plugins somam **38 skills** — 20 trazem uma só, `visual` traz duas, `2op` traz três, `project-skills` traz treze, e `graphify-guard`, `vision` e `dual-git` não trazem nenhuma.
+Os 26 plugins somam **38 skills** — 20 trazem uma só, `visual`, `2op` e `project-skills` trazem mais de uma, e `graphify-guard`, `vision` e `dual-git` não trazem nenhuma.
 
 Monorepo: cada subdiretório de `plugins/` é um plugin independente, distribuído pelo catálogo `.claude-plugin/marketplace.json`.
 
@@ -139,7 +139,7 @@ O resto está em [Todos os plugins](#uso-os-plugins).
 | O pedro-plugins faz | O pedro-plugins não faz |
 |:---|:---|
 | Deixa você instalar um plugin por vez; cada um se sustenta sozinho | Precisa de build, de package manager ou de servidor próprio |
-| Cobra as regras com hooks e programas que recusam, não só com prosa que pede | Manda nada para lugar nenhum por conta própria: só o `sec` (bases públicas de vulnerabilidade) e o `vision` (o servidor que você apontar) saem da máquina, além dos comandos `git` e `gh` que você pedir |
+| Cobra as regras com hooks e programas que recusam, não só com prosa que pede | Manda nada para lugar nenhum por conta própria: só o `sec` (bases públicas de vulnerabilidade) e o `vision` (o servidor que você apontar) saem da máquina, além dos comandos `git` e `gh` que você pedir, do `fallow` (baixa a ferramenta `fallow` do registro do npm quando você o roda), do `slides` (o deck carrega ícones e fontes de uma CDN quando você o abre) e do `bootstrap`, que roda `git fetch` no marketplace a cada início de sessão (e, se você mantém um clone-fonte deste repositório, `git pull` e, quando a lista de plugins mudou, `git push` nele) |
 | Roda em macOS, Linux e Windows, com CI nos três | Mexe no seu `~/.claude/CLAUDE.md` global, exceto pelo `/bootstrap:setup`, que guarda backup datado |
 | Guarda o estado fora da pasta do plugin (`~/.claude/`, ou a pasta temporária, por sessão) | |
 
@@ -226,8 +226,9 @@ claude plugin install bootstrap@pedro-plugins
 /bootstrap:setup
 ```
 
-Resultado esperado numa máquina zerada: **25 plugins ligados + 1 desligado de fábrica**
-(`graphify-guard`), mais os marketplaces de terceiros do manifest.
+Resultado esperado numa máquina zerada: **todos os plugins do manifest ligados, menos os desligados de fábrica**
+(`graphify-guard`), mais os marketplaces de terceiros do manifest. O par ligados + desligados
+sai de `python3 -c "import json;ps=[p for m in json.load(open('plugins/bootstrap/config/manifest.json'))['marketplaces'] if m['name']=='pedro-plugins' for p in m['plugins']];e=sum(bool(p.get('enabled')) for p in ps);print(e,'+',len(ps)-e)"`.
 
 > ⚠️ **Se aparecer `sync incompleto: N operações falharam`, rode `/bootstrap:setup` de novo.**
 > Medido numa instalação limpa: a primeira rodada deixou um marketplace de terceiro para trás
@@ -307,18 +308,18 @@ Tudo é opcional; os padrões funcionam. Estas são as variáveis e os arquivos 
 
 Plugins marcados com **⚙️** registram hooks que rodam **sozinhos** (sem slash command) — veja [Hooks automáticos](#hooks-automáticos). Os demais são invocados sob demanda via slash command / skill.
 
-Um vem **desligado de fábrica** na receita do `bootstrap` e você liga se quiser:
+O que vem **desligado de fábrica** na receita do `bootstrap`, para você ligar se quiser:
 `graphify-guard` (precisa de um binário externo, veja acima).
 Ligar: `claude plugin enable <nome>@pedro-plugins`.
 
-No `lixeiro` a skill se chama `/faxina`. Três plugins não trazem
-nenhuma — `graphify-guard` só tem hooks, `vision` só tem a ferramenta
-`see_image` e `dual-git` só tem comandos (`devgit`, `devgit-trava`, `devgit-iniciar`, `devgit-voltar`) e um aviso de início de sessão. `visual` traz duas e `2op` traz três. E `project-skills` traz treze, por isso ganha
+No `lixeiro` a skill se chama `/faxina`. Os plugins sem skill:
+`graphify-guard` só tem hooks, `vision` só tem a ferramenta
+`see_image` e `dual-git` só tem comandos (`devgit`, `devgit-trava`, `devgit-iniciar`, `devgit-voltar`) e um aviso de início de sessão. `project-skills` traz o maior conjunto, por isso ganha
 seção própria logo abaixo.
 
 ### project-skills — o ciclo inteiro de um projeto
 
-Um plugin só, **treze skills**, cobrindo a vida de um projeto do primeiro acordo
+Um plugin só, **um conjunto inteiro de skills** (`ls -d plugins/project-skills/skills/*/SKILL.md | wc -l`), cobrindo a vida de um projeto do primeiro acordo
 até a revisão do que foi escrito. Elas conversam entre si por nome de plugin,
 nunca por caminho para a pasta da vizinha, e todas julgam contra a lei e o
 acordo do projeto — lidos do `.claude/docs/` na hora, nunca copiados para
@@ -461,7 +462,13 @@ O catálogo vive em `.claude-plugin/marketplace.json` na raiz — cada plugin te
 
 ### Código compartilhado entre plugins
 
-Código realmente comum mora em `_shared/` na raiz e é **vendorado** pra dentro de cada consumidor via `scripts/sync-shared.sh` — copiado, **não importado em runtime**, porque o Claude Code isola cada plugin no cache. São 32 arquivos-fonte em `_shared/`, espalhados em 116 cópias em 46 pastas de destino: `resolve-plugin.sh` (acha a pasta de um plugin irmão) vive em 18 plugins; `hook-json.sh` (leitura do payload do hook sem depender de `jq`) e `regua_texto.py` (a régua que recusa prosa) em 12 cada; `collect_engine.py` (leitura de transcripts, resolução de project-root) em `handoff` e `project-skills`. `_shared/` é a fonte-da-verdade: edite lá e rode `scripts/sync-shared.sh` (o `--check` pega drift entre a fonte e as cópias).
+Código realmente comum mora em `_shared/` na raiz e é **vendorado** pra dentro de cada consumidor via `scripts/sync-shared.sh`:
+- copiado, **não importado em runtime**, porque o Claude Code isola cada plugin no cache;
+- os arquivos-fonte de `_shared/` que são vendorados (`sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -v '^ *#' | grep '::' | sed 's/.*:://; s/"//g' | sort -u | wc -l`) se espalham em 118 cópias em 47 pastas de destino;
+- `resolve-plugin.sh` (acha a pasta de um plugin irmão) é o mais espalhado, seguido de `hook-json.sh` (leitura do payload do hook sem depender de `jq`) e `regua_texto.py` (a régua que recusa prosa);
+- cópias por arquivo: `sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -v '^ *#' | grep '::' | sed 's/.*:://; s/"//g' | sort | uniq -c | sort -rn`;
+- `collect_engine.py` (leitura de transcripts, resolução de project-root) mora em `handoff` e `project-skills`;
+- `_shared/` é a fonte-da-verdade: edite lá e rode `scripts/sync-shared.sh` (o `--check` pega drift entre a fonte e as cópias).
 
 ---
 

@@ -107,8 +107,12 @@ negada "$P" && { echo "FAIL ler a casa velha não liberou"; exit 1; } || echo "o
 win() { printf '%s' "$1" | tr / '\\'; }
 jesc() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
 le_raw() { printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' "$S" "$(jesc "$1")" "$(jesc "$2")" | bash "$R" >/dev/null 2>&1; }
+# O guarda roda de uma pasta SEM CLAUDE.md: se ele não reconhecer o caminho com \, cai
+# em "." — e de dentro do repositório acharia o CLAUDE.md DELE e negaria por acaso.
+HA="$PWD/$H"; RA="$PWD/$R"
+VAZIO=$(mktemp -d); trap 'rm -rf "$TMP" "$VAZIO"' EXIT
 negada_raw() {
-  printf '{"tool_name":"Grep","session_id":"%s","cwd":"%s","tool_input":{"path":"%s"}}' "$S" "$(jesc "$1")" "$(jesc "$1")" | bash "$H" \
+  ( cd "$VAZIO" && printf '{"tool_name":"Grep","session_id":"%s","cwd":"%s","tool_input":{"path":"%s"}}' "$S" "$(jesc "$1")" "$(jesc "$1")" | bash "$HA" ) \
     | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny'
 }
 
@@ -127,3 +131,159 @@ negada_raw "$P" && { echo "FAIL leitura com \\ não liberou o guarda com /"; exi
 P=$(novo_projeto); WP=$(win "$P")
 le_raw "$P" "$P/docs/a.md"
 negada_raw "$WP" && { echo "FAIL guarda com \\ não achou a marca gravada com /"; exit 1; } || echo "ok   guarda com \\ acha a marca gravada com /"
+
+# 12) monorepo com grafia de drive (C:\proj\…): ler a doc do app A não destrava a busca
+#     no app B nem na raiz. O laço do monorepo tratava "C:/…" como relativo, colava o cwd
+#     na frente, perdia o app e a raiz, e o sentinel do projeto liberava as duas buscas.
+#     Fora do Windows a "unidade" é uma pasta literal C: e o hook roda de dentro dela;
+#     no Git Bash a pasta C: é inválida, então vale a grafia real de drive do temporário.
+DRV=$(mktemp -d "$TMP/drv.XXXXXX")
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) REAL="$DRV/proj"; DP="$(cygpath -m "$REAL")" ;;
+  *) mkdir -p "$DRV/C:"; REAL="$DRV/C:/proj"; DP="C:/proj" ;;
+esac
+mkdir -p "$REAL/.claude/docs/apps" "$REAL/apps/a" "$REAL/apps/b"  # casa-ok: fixture de teste, o literal e o dado do caso
+printf '# proj\n' > "$REAL/CLAUDE.md"
+printf '# a\n' > "$REAL/.claude/docs/apps/a.md"  # casa-ok: fixture de teste, o literal e o dado do caso
+printf '# b\n' > "$REAL/.claude/docs/apps/b.md"  # casa-ok: fixture de teste, o literal e o dado do caso
+printf '# index\n' > "$REAL/.claude/docs/index.md"  # casa-ok: fixture de teste, o literal e o dado do caso
+WD=$(win "$DP"); S="drv-$$"
+( cd "$DRV" && printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' \
+  "$S" "$(jesc "$WD")" "$(jesc "$WD\\.claude\\docs\\apps\\a.md")" | bash "$RA" >/dev/null 2>&1 )  # casa-ok: fixture de teste, o literal e o dado do caso
+OUT=$(cd "$DRV" && printf '{"tool_name":"Grep","session_id":"%s","cwd":"%s","tool_input":{"path":"%s"}}' \
+  "$S" "$(jesc "$WD")" "$(jesc "$WD\\apps\\b")" | bash "$HA")
+echo "$OUT" | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny' \
+  && echo "ok   drive C:\\ : busca no app B negada depois de ler só a doc do app A" \
+  || { echo "FAIL drive C:\\ : ler a doc do app A liberou a busca no app B"; exit 1; }
+OUT=$(cd "$DRV" && printf '{"tool_name":"Bash","session_id":"%s","cwd":"%s","tool_input":{"command":"grep -r foo ."}}' \
+  "$S" "$(jesc "$WD")" | bash "$HA")
+echo "$OUT" | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny' \
+  && echo "ok   drive C:\\ : busca na raiz negada depois de ler só a doc do app A" \
+  || { echo "FAIL drive C:\\ : ler a doc do app A liberou a busca na raiz"; exit 1; }
+# 12b) o lado positivo: a doc do app A lida libera a busca NO app A. E com o cwd numa
+#      pasta SEM doc o caminho da busca é o único que aponta o projeto — se ele não vira
+#      C:/… antes de subir as pastas, o guarda não acha projeto nenhum e libera o app B.
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) V12="$DRV/vazio12"; DV12="$(cygpath -m "$V12")" ;;
+  *) V12="$DRV/C:/vazio12"; DV12="C:/vazio12" ;;
+esac
+mkdir -p "$V12"; WV12=$(win "$DV12")
+grep_nega() {  # $1 = cwd, $2 = caminho da busca
+  ( cd "$DRV" && printf '{"tool_name":"Grep","session_id":"%s","cwd":"%s","tool_input":{"path":"%s"}}' \
+    "$S" "$(jesc "$1")" "$(jesc "$2")" | bash "$HA" ) | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny'
+}
+grep_nega "$WD" "$WD\\apps\\a" \
+  && { echo "FAIL drive C:\\ : ler a doc do app A não liberou a busca no app A"; exit 1; } \
+  || echo "ok   drive C:\\ : ler a doc do app A libera a busca no app A"
+grep_nega "$WV12" "$WD\\apps\\b" \
+  && echo "ok   drive C:\\ : busca no app B com cwd sem doc segue negada" \
+  || { echo "FAIL drive C:\\ : com cwd sem doc o caminho C:\\…\\apps\\b não apontou o projeto"; exit 1; }
+grep_nega "$WV12" "$WD\\apps\\a" \
+  && { echo "FAIL drive C:\\ : com cwd sem doc a busca no app A ficou negada"; exit 1; } \
+  || echo "ok   drive C:\\ : com cwd sem doc a busca no app A é liberada"
+# 12c) cd "C:\proj" && grep -r foo . é busca na RAIZ: negada só com a doc do app A,
+#      liberada depois de ler o índice — o destino do cd tem que virar C:/proj.
+bash12_nega() {
+  ( cd "$DRV" && printf '{"tool_name":"Bash","session_id":"%s","cwd":"%s","tool_input":{"command":"%s"}}' \
+    "$S" "$(jesc "$WV12")" "$(jesc "cd \"$WD\" && grep -r foo ." | sed 's/"/\\"/g')" | bash "$HA" ) \
+    | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny'
+}
+bash12_nega && echo "ok   drive C:\\ : cd \"C:\\proj\" && grep na raiz negado só com a doc do app A" \
+  || { echo "FAIL drive C:\\ : cd \"C:\\proj\" && grep não foi levado à raiz do monorepo"; exit 1; }
+( cd "$DRV" && printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' \
+  "$S" "$(jesc "$WD")" "$(jesc "$WD\\.claude\\docs\\index.md")" | bash "$RA" >/dev/null 2>&1 )  # casa-ok: fixture de teste, o literal e o dado do caso
+bash12_nega && { echo "FAIL drive C:\\ : ler o índice não liberou cd \"C:\\proj\" && grep -r foo ."; exit 1; } \
+  || echo "ok   drive C:\\ : ler o índice libera cd \"C:\\proj\" && grep -r foo ."
+# 12d) leitura com caminho RELATIVO e cwd com barra invertida: o cwd que completa o
+#      caminho tem que virar C:/proj, senão a marca cai numa chave que o guarda não procura.
+S="drv-rel-$$"
+( cd "$DRV" && printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' \
+  "$S" "$(jesc "$WD")" "$(jesc ".claude\\docs\\apps\\a.md")" | bash "$RA" >/dev/null 2>&1 )  # casa-ok: fixture de teste, o literal e o dado do caso
+grep_nega "$WD" "$WD\\apps\\a" \
+  && { echo "FAIL drive C:\\ : ler a doc do app A por caminho relativo ao cwd C:\\proj não liberou o app A"; exit 1; } \
+  || echo "ok   drive C:\\ : leitura relativa com cwd C:\\proj libera o app A"
+
+# 13) issue #7 com grafia de drive no projeto comum (C:\proj\docs\a.md): a leitura
+#     tem que tratar "C:/…" como absoluto — senão cola o cwd na frente, não acha o
+#     projeto e a busca fica trancada. Guarda nas duas grafias (C:\… e C:/…).
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) R2="$DRV/proj2"; DP2="$(cygpath -m "$R2")" ;;
+  *) R2="$DRV/C:/proj2"; DP2="C:/proj2" ;;
+esac
+mkdir -p "$R2/docs"; printf '# proj\n' > "$R2/CLAUDE.md"; printf '# a\n' > "$R2/docs/a.md"
+WD2=$(win "$DP2")
+for G in "$WD2" "$DP2"; do
+  S="drv2-$$-${#G}-$RANDOM"
+  guarda_nega() {
+    ( cd "$DRV" && printf '{"tool_name":"Grep","session_id":"%s","cwd":"%s","tool_input":{"path":"%s"}}' \
+      "$S" "$(jesc "$G")" "$(jesc "$G")" | bash "$HA" ) | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny'
+  }
+  guarda_nega && echo "ok   drive $G : busca negada antes de ler" || { echo "FAIL drive $G : guarda não reconheceu o projeto"; exit 1; }
+  ( cd "$DRV" && printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' \
+    "$S" "$(jesc "$WD2")" "$(jesc "$WD2\\docs\\a.md")" | bash "$RA" >/dev/null 2>&1 )
+  guarda_nega && { echo "FAIL drive $G : ler C:\\…\\docs\\a.md não liberou a busca (issue #7)"; exit 1; } \
+    || echo "ok   drive $G : ler C:\\…\\docs\\a.md libera a busca"
+done
+
+# 14) issue #7 no ramo Bash: o destino do `cd` e os tokens da linha também chegam com
+#     barra invertida (cd "C:\proj3" && grep …, grep -r foo C:\proj3). Sem a troca \ -> /
+#     o destino não existe como pasta, a busca fica presa ao projeto do cwd e é negada
+#     mesmo depois de ler a doc certa; e o token com \ não é visto, a busca cega passa.
+#     Só C:\ e C:/ são tratadas (grafia /c/… fica fora, igual a find_doc_up).
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) R3="$DRV/proj3"; O3="$DRV/outro"; V3="$DRV/vazio"; DP3="$(cygpath -m "$R3")"; DO3="$(cygpath -m "$O3")"; DV3="$(cygpath -m "$V3")" ;;
+  *) R3="$DRV/C:/proj3"; O3="$DRV/C:/outro"; V3="$DRV/C:/vazio"; DP3="C:/proj3"; DO3="C:/outro"; DV3="C:/vazio" ;;
+esac
+mkdir -p "$R3/docs" "$O3/docs" "$V3"
+printf '# proj\n' > "$R3/CLAUDE.md"; printf '# a\n' > "$R3/docs/a.md"
+printf '# outro\n' > "$O3/CLAUDE.md"; printf '# o\n' > "$O3/docs/o.md"
+WD3=$(win "$DP3"); S="drv3-$$"
+bash_nega() {  # $1 = cwd, $2 = comando
+  ( cd "$DRV" && printf '{"tool_name":"Bash","session_id":"%s","cwd":"%s","tool_input":{"command":"%s"}}' \
+    "$S" "$(jesc "$1")" "$(jesc "$2" | sed 's/"/\\"/g')" | bash "$HA" ) | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny'
+}
+bash_nega "$(win "$DV3")" "grep -r foo $WD3" \
+  && echo "ok   Bash token C:\\ : busca cega em C:\\proj3 negada antes de ler" \
+  || { echo "FAIL Bash token C:\\ : guarda não viu o caminho com \\ na linha"; exit 1; }
+( cd "$DRV" && printf '{"tool_name":"Read","session_id":"%s","cwd":"%s","tool_input":{"file_path":"%s"}}' \
+  "$S" "$(jesc "$WD3")" "$(jesc "$WD3\\docs\\a.md")" | bash "$RA" >/dev/null 2>&1 )
+bash_nega "$(win "$DO3")" "cd \"$WD3\" && grep -r foo ." \
+  && { echo "FAIL Bash cd C:\\ : ler a doc de C:\\proj3 não liberou cd \"C:\\proj3\" && grep (issue #7)"; exit 1; } \
+  || echo "ok   Bash cd C:\\ : ler a doc libera cd \"C:\\proj3\" && grep"
+bash_nega "$(win "$DV3")" "grep -r foo $WD3" \
+  && { echo "FAIL Bash token C:\\ : ler a doc não liberou grep em C:\\proj3"; exit 1; } \
+  || echo "ok   Bash token C:\\ : ler a doc libera grep em C:\\proj3"
+
+# 15) subida sem cair em ".": a partir de um caminho de drive (C:/semdoc), find_doc_up
+#     sobe para "C:" e o dirname de "C:" é "." — a pasta do PROCESSO. Se o processo roda
+#     dentro de um projeto documentado, o guarda achava o CLAUDE.md dele, a chave do
+#     sentinel (de ".") nunca casava com a gravada pela leitura (caminho completo) e a
+#     busca ficava negada para sempre. Pasta de drive sem doc tem que ser LIBERADA.
+P=$(novo_projeto); S="drv-pf-$$"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) SD=$(mktemp -d "$TMP/semdoc.XXXXXX"); DSD="$(cygpath -m "$SD")" ;;
+  *) mkdir -p "$P/C:/semdoc"; DSD="C:/semdoc" ;;
+esac
+le "$P" "$P/docs/a.md" >/dev/null
+( cd "$P" && printf '{"tool_name":"Bash","session_id":"%s","cwd":"%s","tool_input":{"command":"%s"}}' \
+  "$S" "$P" "$(jesc "cd $(win "$DSD") && grep -r foo .")" | bash "$HA" ) \
+  | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny' \
+  && { echo "FAIL subida de C:\\semdoc caiu em \".\" e achou o projeto do processo (negação permanente)"; exit 1; } \
+  || echo "ok   cd C:\\semdoc && grep: subida para na raiz do drive, pasta sem doc liberada"
+
+# 16) comando longo não estoura o timeout do hook: cada token do ramo Bash troca \ por /
+#     SEM subshell. Um `$(printf | tr)` por token custava um fork cada (800 tokens = 2,5 s
+#     no macOS, várias vezes mais no Windows); estourado o timeout de 10 s do hooks.json,
+#     o guarda caía no fail-open e LIBERAVA a busca. Teto: metade do timeout.
+P=$(novo_projeto); S="longo-$$"
+LONGO="grep -r foo"; i=0
+while [ $i -lt 3000 ]; do LONGO="$LONGO arq$i"; i=$((i+1)); done
+T0=$(python3 -c 'import time;print(time.time())')
+( cd "$P" && printf '{"tool_name":"Bash","session_id":"%s","cwd":"%s","tool_input":{"command":"%s"}}' \
+  "$S" "$(jesc "$P")" "$LONGO" | bash "$HA" ) \
+  | grep -qE 'permissionDecision"[[:space:]]*:[[:space:]]*"deny' \
+  || { echo "FAIL comando com 3000 tokens: busca cega não foi negada antes de ler"; exit 1; }
+DT=$(python3 -c "import time;print(time.time()-$T0)")
+python3 -c "import sys;sys.exit(0 if $DT < 5 else 1)" \
+  && echo "ok   comando com 3000 tokens: guarda responde em ${DT%.*}s (teto 5s, timeout 10s)" \
+  || { echo "FAIL comando com 3000 tokens levou ${DT}s (teto 5s): subshell por token estoura o timeout e libera a busca"; exit 1; }

@@ -27,9 +27,11 @@
 #        mesma cascata, outro diretório. Cada família de artefato tem a própria
 #        pasta: misturar diagrama com relatório e plano é o que faz o usuário
 #        não achar o que gerou ontem.
-#        O subdir pode ter BARRA: "docs/fluxos" resolve para a pasta  casa-ok: nomeia o argumento literal que o chamador passa
-#        `fluxos` dentro da casa da doc — a casa canônica versionada dos
-#        diagramas de fluxo. Na reserva a barra vira traço
+#        O subdir pode ter BARRA, mas o destino é SEMPRE <raiz>/.claude/<subdir>:
+#        "docs/fluxos" dá a pasta `.claude/docs/fluxos`, que NÃO é a casa da doc.  casa-ok: nomeia o destino errado para avisar
+#        Quem quer a casa versionada (os diagramas de fluxo, por exemplo)
+#        pergunta a `lib-casa-da-doc.sh`/`casa_da_doc.py`, nunca a este script.
+#        Na reserva a barra vira traço
 #        (~/Desktop/claude-docs-fluxos/<pasta>-<id>), senão a gaveta por pasta
 #        de origem se parte em duas e o "claude-docs" vira pote comum.
 # Saída: caminho absoluto do diretório-alvo no stdout (já criado com mkdir -p).

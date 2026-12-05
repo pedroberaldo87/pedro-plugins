@@ -85,7 +85,7 @@ print("run_suites — o git não sobe do temporário da suíte para um repositó
 obra = tempfile.mkdtemp(prefix="teto-obra-")     # onde moram as suítes de mentira
 alheio = tempfile.mkdtemp(prefix="teto-alheio-")  # o "temporário do sistema" com um repo dentro
 try:
-    subprocess.run(["git", "init", "-q", alheio], check=True, stdin=subprocess.DEVNULL)
+    subprocess.run(["git", "init", "-q", alheio], check=True, stdin=subprocess.DEVNULL, start_new_session=True)
 
     # A) TMPDIR da esteira é filho de um repositório alheio (o `.git` esquecido).
     suite_a = os.path.join(obra, "test_isolada.py")
@@ -132,7 +132,7 @@ try:
         # É o `mktemp -d` sem modelo que ignora o TMPDIR; quem responde é o getconf.
         env_b["TESTE_TMP_DO_MACOS"] = subprocess.run(
             ["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True,
-            stdin=subprocess.DEVNULL).stdout.strip()
+            stdin=subprocess.DEVNULL, start_new_session=True).stdout.strip()
     codigo, saida = roda_rodador(suite_b, env_b)
     check("o teto inclui o temporário do sistema (o do TMPDIR e, no macOS, o do getconf)", codigo == 0, saida[-400:])
 

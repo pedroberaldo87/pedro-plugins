@@ -121,9 +121,9 @@ volta vazio neste run). A raiz de hoje, saída de `git log --max-parents=0 --for
 A reescrita preservou assunto e data de cada commit, então o caminho para achar o hash novo
 de um commit citado é procurar pelo assunto ou pelo arquivo (`git log -S…`/`--diff-filter=A`),
 nunca pelo hash velho. Os hashes desta doc que `doc_lint.py` acusava como não resolvidos
-foram trocados pelos de hoje nesta passada. Sobrou um de propósito: o `2587006` da §9, que é
-o `built_at_commit` gravado na medição do grafo de 2026-08-08 — registro histórico daquela
-medição, que o lint não acusa e que não resolve mais.
+foram trocados pelos de hoje nesta passada. Sobrou um de propósito: o `2587006` da §9 (não resolve mais),
+que é o `built_at_commit` gravado na medição do grafo de 2026-08-08 — registro histórico daquela
+medição, que o lint não acusa.
 
 Consequência que muda decisão: **todo hash citado em doc antiga deixou de resolver**, e
 todo mecanismo que usa `git log`/`git diff` contra um SHA gravado (o `last_commit` do
@@ -146,22 +146,29 @@ edita plugins/<nome>/            (skill, hook, lib)
 ```
 
 Não há build, bundler nem lockfile. **CI há uma, e é de portabilidade**:
-`.github/workflows/portability.yml`, nascida em 2026-08-06 (`git log --diff-filter=A
---format=%h -- .github/workflows/portability.yml` → `14a08549`), roda o mesmo bloco do gate de commit
-no push para `main`, em todo pull request e sob disparo manual, em Linux, macOS e Windows.
-⚠️ **O push de branch que não é `main` NÃO dispara nada** (`branches: [main]`, posto em
-2026-08-19 depois de cinco rodadas completas queimadas por pushes de sonda): quem está
-consertando uma classe mede pelo `workflow_dispatch` filtrado, que continua inteiro. Ela não compila nada — mede se o repositório roda
-onde o dono não desenvolve. `.github/` tem três arquivos: ela, `copilot-instructions.md`,
-que é ponteiro de doc, não workflow, e `dependabot.yml` (2026-11-11), que abre PR mensal de
-versão só para as actions do workflow (presas por SHA) e para o único `package.json` de código
-distribuído (`plugins/archify/skills/archify`). As fixtures propositalmente vulneráveis de
-`plugins/sec/lib/fixtures/`, que são o dado de teste do `/sec`, ficam fora porque nenhuma
-entrada aponta `directory` para a pasta delas; `exclude-paths` só existe na entrada das
-actions (`directory: /`), a única cuja pasta contém as fixtures [confirmado — `find .github -type f` e leitura do `dependabot.yml` neste run].
-O **único passo de "compilação"** é o vendoring de `_shared/` (§7): copiar arquivos-fonte
-compartilhados para dentro de cada plugin consumidor, porque o Claude Code isola plugins
-na instalação. [confirmado — cabeçalho de `scripts/sync-shared.sh`]
+
+- **O quê:** `.github/workflows/portability.yml` roda o mesmo bloco do gate de commit em
+  Linux, macOS e Windows. Não compila nada — mede se o repositório roda onde o dono não
+  desenvolve.
+- **Desde quando:** 2026-08-06 (`git log --diff-filter=A
+  --format=%h -- .github/workflows/portability.yml` → `14a08549`).
+- **Quando dispara:** push para `main`, todo pull request e disparo manual.
+- ⚠️ **O push de branch que não é `main` NÃO dispara nada** (`branches: [main]`, posto em
+  2026-08-19 depois de cinco rodadas completas queimadas por pushes de sonda). Quem está
+  consertando uma classe mede pelo `workflow_dispatch` filtrado, que continua inteiro.
+- **O resto de `.github/`** (`find .github -type f`), além do workflow:
+  - `copilot-instructions.md` — ponteiro de doc, não workflow.
+  - `dependabot.yml` (2026-11-11) — PR mensal de versão só para as actions do workflow
+    (presas por SHA) e para o único `package.json` de código distribuído
+    (`plugins/archify/skills/archify`).
+  - As fixtures propositalmente vulneráveis de `plugins/sec/lib/fixtures/` (dado de teste
+    do `/sec`) ficam fora: nenhuma entrada aponta `directory` para a pasta delas, e
+    `exclude-paths` só existe na entrada das actions (`directory: /`), a única cuja pasta
+    contém as fixtures.
+  - [confirmado — `find .github -type f` e leitura do `dependabot.yml` neste run]
+- O **único passo de "compilação"** é o vendoring de `_shared/` (§7): copiar arquivos-fonte
+  compartilhados para dentro de cada plugin consumidor, porque o Claude Code isola plugins
+  na instalação. [confirmado — cabeçalho de `scripts/sync-shared.sh`]
 
 ## 2. Números derivados mecanicamente neste run
 
@@ -274,7 +281,7 @@ python3 -c "import json;print(len(json.load(open('.claude-plugin/marketplace.jso
 .claude-plugin/marketplace.json   catálogo único — nome, source, version, tags, category
 plugins/<nome>/                   um dir por entrada do catálogo, sem sobra (§2)
 _shared/                          fonte-da-verdade do compartilhado (32 arquivos-fonte)
-scripts/sync-shared.sh            o "build": vendora _shared/ → 117 cópias em 47 pastas  <!-- acopla-ok: §7 traz o comando que produz os dois números -->
+scripts/sync-shared.sh            o "build": vendora _shared/ → 118 cópias em 47 pastas  <!-- acopla-ok: §7 traz o comando que produz os dois números -->
 scripts/hook_contract.py          mede o contrato dos registros de hook (§11)
 scripts/public_repo_check.py      cobra a regra de repo público (checagem H do gate; o gate
                                   rotula cada código de saída — 1 dado pessoal · 2 NÃO MEDIDO ·
@@ -410,17 +417,17 @@ Saída desta rodada (nome · versão · skills · tem hook):
 
 ```
 2op                 1.3.0  [2op,2op-opus,2op-sonnet]    -
-archify            2.14.6  [archify]                    -
-bootstrap         1.17.32  [bootstrap]                  HOOKS
+archify            2.14.9  [archify]                    -
+bootstrap         1.17.33  [bootstrap]                  HOOKS
 branches           1.3.19  [branches]                   HOOKS
 check-skills        0.7.5  [check-skills]               -
 context-guard      1.3.21  [context-guard]              HOOKS
 dual-git            0.7.2  []                           HOOKS
-fallow             1.2.13  [fallow]                     -
+fallow             1.2.14  [fallow]                     -
 gauntlet          0.13.11  [gauntlet]                   HOOKS
 graphify-guard     1.2.21  []                           HOOKS
 grill-me            1.5.5  [grill-me]                   -
-guardrails         1.8.19  [guardrails]                 HOOKS
+guardrails         1.8.24  [guardrails]                 HOOKS
 handoff           1.11.28  [handoff]                    HOOKS
 improve             1.1.7  [improve]                    -
 improve-workflow  0.16.33  [improve-workflow]           -
@@ -428,13 +435,13 @@ intent-guard       0.8.23  [intent-guard]               HOOKS
 lixeiro             1.6.6  [faxina]                     HOOKS
 pr-externo          0.1.1  [pr-externo]                 HOOKS
 principles          1.0.5  [principles]                 -
-project-skills     0.23.1  [completude,design-md,doc,doc-load,doc-touch,monitorar,pesquisa-referencias,plan,project-skills,qa-loop,reentrada,sprint,start] HOOKS
+project-skills     0.23.7  [completude,design-md,doc,doc-load,doc-touch,monitorar,pesquisa-referencias,plan,project-skills,qa-loop,reentrada,sprint,start] HOOKS
 sec                 0.1.4  [sec]                        -
 ship               1.5.12  [ship]                       HOOKS
 slides              1.6.9  [slides]                     -
 vision              0.1.3  []                           -
 vistoria          0.11.13  [vistoria]                   -
-visual             1.44.7  [andamento,visual]           HOOKS
+visual             1.44.8  [andamento,visual]           HOOKS
 ```
 
 **A rodada anterior moveu onde as skills MORAM; esta apagou as CASAS que tinham ficado
@@ -616,18 +623,19 @@ Observações de arquitetura:
 
 - **`sessionstart-deps.sh` é o primeiro hook COMPARTILHADO — e ele não mora no plugin que o
   executa.** A fonte é `_shared/sessionstart-deps.sh`; a única cópia vendorada vive em
-  `plugins/bootstrap/hooks/`, e os outros onze plugins a alcançam por
+  `plugins/bootstrap/hooks/`, e os outros plugins que registram o hook a alcançam por
   `resolve-plugin.sh bootstrap hooks/sessionstart-deps.sh` — o comando registrado no
   `hooks.json` resolve o caminho e faz `exec bash`, ou sai 0 calado se o `bootstrap` não
-  estiver instalado. ⚠️ **Isso torna o `bootstrap` uma dependência SILENCIOSA de doze
-  plugins**: sem ele, o aviso de dependência externa faltando simplesmente não sai, e nada
-  reclama. É fail-open por desenho, e é o preço de não vendorar doze cópias de um script que
-  muda junto.
+  estiver instalado. ⚠️ **Isso torna o `bootstrap` uma dependência SILENCIOSA de todo
+  plugin que registra o hook** (quantos: `grep -l sessionstart-deps plugins/*/hooks/hooks.json | wc -l`):
+  sem ele, o aviso de dependência externa faltando simplesmente não sai, e nada
+  reclama. É fail-open por desenho, e é o preço de não vendorar uma cópia por plugin de um
+  script que muda junto.
 - **`project-skills` registra o MESMO script em dois eventos opostos.** `posttooluse-andamento.sh`
   roda em `PreToolUse[Bash]` com o argumento `marca` (anota que um comando vai começar) e em
   `PostToolUse[Bash]` sem argumento (fecha a anotação). O nome do arquivo só conta metade da
   história — e o `hook_contract.py` acusa isso como `R6-nome-fora-do-molde` (§11).
-- **Três plugins ainda disputam `PreToolUse[Agent]`** — `guardrails`, `project-skills`
+- **Mais de um plugin disputa `PreToolUse[Agent]`** (lista: `grep -l '"Agent' plugins/*/hooks/hooks.json`) — `guardrails`, `project-skills`
   (`pretooluse-motor-arma.sh`, herdado do extinto `sovai`) e `gauntlet`. Ver a observação
   sobre `Agent` mais abaixo.
 - **A trava do `pr-externo` não sai calada nem quando quebra.** `pretooluse-barra-pr-externo.sh`
@@ -675,7 +683,7 @@ Observações de arquitetura:
   (o `REGUA_RELATO=0` virou variável órfã — desliga um hook que não existe). [confirmado —
   o arquivo da porta existe; `python3 plugins/guardrails/hooks/test_artefato_regua.py` → *"22
   checks ok, 0 falhas"* neste run]
-- **Três plugins gateiam o `Agent`, e eles não concorrem — respondem a perguntas diferentes.**
+- **Os plugins que gateiam o `Agent` não concorrem — respondem a perguntas diferentes.**
   Os dois primeiros estão descritos logo abaixo; o terceiro é o `gauntlet`
   (`pretooluse-gauntlet.sh`), que na v0.3.0 deixou de negar sub-agente em bloco e passou a
   negar **só enquanto houver entrega sem veredito** — e, mesmo então, só quem NÃO é o juiz
@@ -909,24 +917,34 @@ conversa, então quem ouve a frase é este, e ele grava o sentinel
   documentação"* não casava e o escape nunca liberava (comentário literal sobre `DOC=` no
   arquivo).
 
-**`lib-project-root.sh`** existe por um motivo cirúrgico, copiado do arquivo: o `PHASH`
-(`cksum` da raiz) é a chave dos sentinels em `/tmp`; se dois hooks derivarem a raiz de formas
-diferentes, geram chaves diferentes e o sentinel de um nunca é visto pelo outro — falha
-silenciosa. `git rev-parse --show-toplevel` devolve o caminho **físico** (`/private/var/…`)
-enquanto `posttooluse-doc-read.sh` recorta a **string** do `file_path` (`/var/…`); no macOS
-isso são hashes diferentes. **Regra dura do arquivo, literal: "NUNCA canonicalize (nada de
-`git rev-parse`, `realpath`, `pwd -P`)"** — a única normalização permitida é tirar a barra
-final, porque `/a/b` e `/a/b/` também dão `cksum` diferente.
+**`lib-project-root.sh`** existe por um motivo cirúrgico, copiado do arquivo:
 
-A ordem de `project_root()` é deliberada: 1º ancestral com `CLAUDE.md`/`.claude/CLAUDE.md`
-(casa o PHASH de quem escreve o sentinel de leitura), e só depois marcador de projeto
-(`.git`, `package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `.claude`) — que cobre o
-caso "projeto sem documentação nenhuma", onde só importa gate e escape concordarem entre si.
+- O `PHASH` (`cksum` da raiz) é a chave dos sentinels em `/tmp`. Se dois hooks derivarem a
+  raiz de formas diferentes, geram chaves diferentes e o sentinel de um nunca é visto pelo
+  outro — falha silenciosa.
+- `git rev-parse --show-toplevel` devolve o caminho **físico** (`/private/var/…`), enquanto
+  `posttooluse-doc-read.sh` recorta a **string** do `file_path` (`/var/…`); no macOS isso são
+  hashes diferentes.
+- **Regra dura do arquivo, literal: "NUNCA canonicalize (nada de `git rev-parse`, `realpath`,
+  `pwd -P`)"** — a única normalização permitida é tirar a barra final, porque `/a/b` e `/a/b/`
+  também dão `cksum` diferente.
+
+A ordem de `project_root()` é deliberada:
+
+1. Ancestral com `CLAUDE.md`/`.claude/CLAUDE.md` — casa o PHASH de quem escreve o sentinel de
+   leitura.
+2. Só depois, marcador de projeto (`.git`, `package.json`, `pyproject.toml`, `Cargo.toml`,
+   `go.mod`, `.claude`) — cobre o caso "projeto sem documentação nenhuma", onde só importa
+   gate e escape concordarem entre si.
+
 As duas subidas de diretório param no **ponto fixo** (`up=$(dirname "$walk"); [ "$up" =
-"$walk" ] && break`): no Windows `dirname` de `C:/` devolve `C:/`, o caminho nunca vira `/`, e
-o laço girava para sempre num projeto sem marcador — travava a sessão no hook real e pendurava
-a suíte no CI. [confirmado — diff de 2026-11-11 em `lib-project-root.sh`; a classe é cobrada
-por `scripts/test_hooks_subida_termina.py`]
+"$walk" ] && break`):
+
+- No Windows, `dirname` de `C:/` devolve `C:/`; o caminho nunca vira `/`.
+- Sem o ponto fixo, o laço girava para sempre num projeto sem marcador — travava a sessão no
+  hook real e pendurava a suíte no CI.
+- [confirmado — diff de 2026-11-11 em `lib-project-root.sh`; a classe é cobrada por
+  `scripts/test_hooks_subida_termina.py`]
 
 **Fail-open só na borda de infra**: sem `jq`, sem raiz resolvível, ou com `doc-detect.sh`
 ilegível → `exit 0`. Essa última guarda está comentada no arquivo como achado de revisão: sem
@@ -959,38 +977,48 @@ Quatro famílias, pelo que cada uma resolve:
   consumidores: `qa-loop`, `sprint` e — desde 2026-08-13 — `plan`, que julga o PLANO pelos
   mesmos três pés antes de existir código). ⚠️ **Isto é novo e é o que mais muda o custo de release**: antes
   o vendoring espalhava só programa; agora espalha **instrução lida pelo modelo**. Corrigir
-  uma frase da régua de pergunta hoje exige bump em nove plugins.
+  uma frase da régua de pergunta hoje exige bump em cada plugin que a vendora (quantos:
+  `sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -v '^ *#' | grep '::regua-de-pergunta.md' | cut -d/ -f2 | sort -u | wc -l`).
 - **Suítes da própria fonte** — a lista de hoje é `ls -1 _shared/test_*.py`, que neste run
   devolve seis; a mais nova é `test_bash_posix.py` (2026-11-11, junto com o conserto em que o
   `bash_posix` deixou de escolher o diretório corrente).
 
-⚠️ **O conjunto mais novo atravessa três dessas famílias de uma vez: a CASA DA DOC** (commitada em `b67cf1c5`, 2026-08-20) — o contrato em
-`casa-da-doc.md` mais o resolvedor nas duas linguagens (`casa_da_doc.py`, `lib-casa-da-doc.sh`)
-e a suíte da fonte. Quem precisa do caminho da documentação **pergunta ao resolvedor** —
-`docs/` na raiz primeiro, `.claude/docs/` só como retrocompatibilidade (a doc deste
-repositório já desceu para `docs/` na raiz — commit `73546779`, 2026-08-20) — em vez de cravar a pasta. Duas cópias em `project-skills` porque
-hook não enxerga o `lib/` do plugin no cache do harness. ⚠️ **A suíte da fonte também cobra
-PRESENÇA da premissa nas skills que decidem onde a doc nasce** (2026-08-20): o cardápio da
-família e a pauta de concepção precisam dizer que a doc visível nasce em `docs/` na raiz e
-que o segredo mora em `.claude/secrets/`, fora do git — e **apontar** para
-`_shared/casa-da-doc.md` em vez de recopiar a prosa, que é o drift que a própria premissa
-proíbe. [confirmado neste run — `python3 _shared/test_casa_da_doc.py` →
-`38 passou · 0 falhou`]. ⚠️ **Desde 2026-11-11 `casa_da_doc.py:casa` recusa as `partes`
-que sairiam da casa** — parte absoluta, com letra de unidade ou com um segmento `..` levanta
-`ValueError`, porque as partes às vezes vêm de um campo de documento do repositório (o
-`anexo-de` de um sidecar); barra interna (`sub/arq.md`) continua valendo. ⚠️ **O resolvedor deixou de ser promessa: hook e motor já o
-consomem.** O gate de plano faz source de `lib-casa-da-doc.sh` e pergunta `casa_da_doc`
-antes de decidir (o `. "$SCRIPT_DIR/lib-casa-da-doc.sh"` no topo de
-`pretooluse-plan-gate.sh`), e `doc_load.py` e `pattern_check.py`
-importam `casa_da_doc.py` no topo em vez de cravar `docs/` (`from casa_da_doc import casa`
-nos dois). Quem menciona `casa_da_doc` deixou de ser só o `project-skills`: o pente fino de
-2026-08-21 vendorou uma cópia em `plugins/handoff/lib/` — o extrator de ata cravava
-`.claude/docs/` e, em projeto com a doc já em `docs/` na raiz, listava toda etapa de
-concepção como ausente (`extract_ata.py:estado_etapas` hoje importa `casa_da_doc.py` e
-pergunta à cascata). A lista de quem menciona sai de `grep -rl casa_da_doc plugins`
-(**24** arquivos neste run: os de `project-skills` e `handoff`, mais o retrato
-`plugins/bootstrap/config/plugin-scripts.baseline.json`, que só LISTA o script para o allow
-por script do §10, não o importa).
+⚠️ **O conjunto mais novo atravessa três dessas famílias de uma vez: a CASA DA DOC**
+(commitada em `b67cf1c5`, 2026-08-20):
+
+- **O que é:** o contrato em `casa-da-doc.md`, o resolvedor nas duas linguagens
+  (`casa_da_doc.py`, `lib-casa-da-doc.sh`) e a suíte da fonte.
+- **A regra:** quem precisa do caminho da documentação **pergunta ao resolvedor** em vez de
+  cravar a pasta — `docs/` na raiz primeiro, `.claude/docs/` só como retrocompatibilidade. A
+  doc deste repositório já desceu para `docs/` na raiz (commit `73546779`, 2026-08-20).
+- **Duas cópias em `project-skills`** porque hook não enxerga o `lib/` do plugin no cache do
+  harness.
+- ⚠️ **A suíte da fonte também cobra PRESENÇA da premissa nas skills que decidem onde a doc
+  nasce** (2026-08-20):
+  - o cardápio da família e a pauta de concepção precisam dizer que a doc visível nasce em
+    `docs/` na raiz e que o segredo mora em `.claude/secrets/`, fora do git;
+  - e precisam **apontar** para `_shared/casa-da-doc.md` em vez de recopiar a prosa, que é o
+    drift que a própria premissa proíbe.
+  - [confirmado neste run — `python3 _shared/test_casa_da_doc.py` → `38 passou · 0 falhou`]
+- ⚠️ **Desde 2026-11-11 `casa_da_doc.py:casa` recusa as `partes` que sairiam da casa**:
+  - parte absoluta, com letra de unidade ou com um segmento `..` levanta `ValueError`;
+  - o motivo: as partes às vezes vêm de um campo de documento do repositório (o `anexo-de`
+    de um sidecar);
+  - barra interna (`sub/arq.md`) continua valendo.
+- ⚠️ **O resolvedor deixou de ser promessa: hook e motor já o consomem.**
+  - O gate de plano faz source de `lib-casa-da-doc.sh` e pergunta `casa_da_doc` antes de
+    decidir (o `. "$SCRIPT_DIR/lib-casa-da-doc.sh"` no topo de `pretooluse-plan-gate.sh`).
+  - `doc_load.py` e `pattern_check.py` importam `casa_da_doc.py` no topo em vez de cravar
+    `docs/` (`from casa_da_doc import casa` nos dois).
+  - Quem menciona `casa_da_doc` deixou de ser só o `project-skills`: o pente fino de
+    2026-08-21 vendorou uma cópia em `plugins/handoff/lib/`. O extrator de
+    ata cravava `.claude/docs/` e, em projeto com a doc já em `docs/` na raiz, listava toda
+    etapa de concepção como ausente (`extract_ata.py:estado_etapas` hoje importa
+    `casa_da_doc.py` e pergunta à cascata).
+  - A lista de quem menciona sai de `grep -rl casa_da_doc plugins` (**24** arquivos neste run):
+    os de `project-skills` e `handoff`, mais o retrato
+    `plugins/bootstrap/config/plugin-scripts.baseline.json`, que só LISTA o script para o
+    allow por script do §10, não o importa.
 
 O porquê do vendoring, copiado do cabeçalho de
 `scripts/sync-shared.sh`: *"o Claude Code isola plugins na instalação — só `plugins/<nome>/`
@@ -1008,8 +1036,17 @@ sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep '::' \
   | sed 's/.*"\(.*\)::.*/\1/' | sort -u | wc -l                        # nº de pastas
 ```
 
-**117 cópias, em 47 pastas de destino, de 32 arquivos-fonte** — contra 19 cópias em 14 pastas <!-- acopla-ok: os dois comandos que produzem os números estão no bloco imediatamente acima; "19" é narrativa histórica -->
-na passada anterior [medido nesta rodada: os dois comandos acima devolvem `117` e `47` — a cópia mais nova é `lib-lar-fingido.sh` no `dual-git` (2026-11-13, pasta nova: `plugins/dual-git/lib/`); antes dela, `regua_texto.py` no `sec` (2026-10-24, pasta nova); antes disso o salto foi de 113 para 115 cópias (45 pastas nas duas) <!-- acopla-ok: narrativa do salto medido na rodada; os comandos que produzem os números estão no bloco acima -->, e as **duas** cópias novas são do pente fino de 2026-08-21: `casa_da_doc.py` no `handoff` (o extrator passou a resolver a casa da doc pela cascata) e `resolve-dir.sh` no `fallow` (a réplica em Python virou reserva da cópia vendorada). A rodada anterior tinha trazido o classificador do **grão de módulo** (`grao-de-modulo.py`), vendorado em `archify` e no `doc-touch`. A rodada anterior tinha trazido a família da **casa da doc** (`casa_da_doc.py` + `lib-casa-da-doc.sh`), o resolvedor único de onde mora a documentação. A família do **lar fingido** (F4.3) — a receita única de fingir o HOME em teste (`lar-fingido.md` + `lar_fingido.py` + `lib-lar-fingido.sh`, com cobrador próprio), que nasceu em `_shared/` e foi vendorada em todo consumidor que fingia o lar à mão, cada um do seu jeito e três deles quebrando no Windows — segue com **dez** cópias (4 de `lar_fingido.py`, 6 de `lib-lar-fingido.sh`), a última em `plugins/dual-git/lib/`].
+O mapa de hoje, medido pelos comandos acima:
+- **118 cópias, em 47 pastas de destino, de 32 arquivos-fonte** — contra 19 cópias em 14 pastas na passada anterior; os dois comandos acima devolvem `118` e `47`. <!-- acopla-ok: os dois comandos que produzem os números estão no bloco imediatamente acima; "19" é narrativa histórica -->
+- A cópia mais nova é `lib-casa-da-doc.sh` no `archify` (2026-12-05, pasta que já existia): a skill passou a resolver o destino da documentação viva pela casa da doc.
+- Antes dela, `lib-lar-fingido.sh` no `dual-git` (2026-11-13, pasta nova: `plugins/dual-git/lib/`); antes dela, `regua_texto.py` no `sec` (2026-10-24, pasta nova).
+- Antes disso o salto foi de 113 para 115 cópias (45 pastas nas duas). <!-- acopla-ok: narrativa do salto medido na rodada; os comandos que produzem os números estão no bloco acima -->
+- As **duas** cópias desse salto são do pente fino de 2026-08-21: `casa_da_doc.py` no `handoff` (o extrator passou a resolver a casa da doc pela cascata) e `resolve-dir.sh` no `fallow` (a réplica em Python virou reserva da cópia vendorada).
+- A rodada anterior tinha trazido o classificador do **grão de módulo** (`grao-de-modulo.py`), vendorado em `archify` e no `doc-touch`.
+- A rodada anterior tinha trazido a família da **casa da doc** (`casa_da_doc.py` + `lib-casa-da-doc.sh`), o resolvedor único de onde mora a documentação.
+- A família do **lar fingido** (F4.3) é a receita única de fingir o HOME em teste (`lar-fingido.md` + `lar_fingido.py` + `lib-lar-fingido.sh`, com cobrador próprio). Nasceu em `_shared/` e foi vendorada em todo consumidor que fingia o lar à mão, cada um do seu jeito e três deles quebrando no Windows.
+- Ela segue vendorada em cada consumidor (quantas cópias: `sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -v '^ *#' | grep -c 'lar.fingido\.'`), a última em `plugins/dual-git/lib/`.
+
 Os quatro maiores contribuintes, todos vendorados por consumidor:
 `resolve-plugin.sh` (18), `regua_texto.py` (12), `hook-json.sh` (12), `lib-tmpdir.sh` (11).
 
@@ -1027,19 +1064,24 @@ que tem hook". Uma correção em `hook-json.sh` é hoje **doze publicações**, 
 `handoff` entrou na lista nesta rodada [confirmado —
 `find plugins -name hook-json.sh | wc -l` devolve `12` neste run].
 
-⚠️ **`resolve-plugin.sh` — o mais vendorado — deixou de varrer o cache inteiro em 2026-11-11**,
-e a razão é que quem chama EXECUTA o que volta (`exec bash` no `SessionStart` do
-`sessionstart-deps.sh`, `exec_module` no `plan_state`). A terceira tentativa era
-`cache/*/<nome>/*/<rel>` — qualquer marketplace, versão mais alta —, então um plugin homônimo
-de outro marketplace virava código rodando com os privilégios do usuário. Hoje as três
-tentativas só aceitam o marketplace cravado em `MERCADO="pedro-plugins"` (a suíte da fonte o
-confere contra o `marketplace.json`), a raiz de `CLAUDE_PLUGIN_ROOT` é resolvida por `pwd -P`
-antes de escolher irmão, entre versões vale a que `installed_plugins.json` registra (sem
-registro, a mais alta entre pastas cujo nome É versão, por `escolhe_versao`), e nome ou
-caminho fora do molde (absoluto, com `..`, curinga) sai com **2** — o 3 continua sendo "não
-achei". [confirmado — cabeçalho e validação de argumentos do arquivo;
-`bash _shared/resolve-plugin.sh lixeiro ../x` → `caminho inválido (só relativo, sem '..')`,
-`rc=2`, e `python3 _shared/test_resolve_plugin.py` → `OK (59 checks)` neste run]
+⚠️ **`resolve-plugin.sh` — o mais vendorado — deixou de varrer o cache inteiro em 2026-11-11**:
+
+- **Por quê:** quem chama EXECUTA o que volta (`exec bash` no `SessionStart` do
+  `sessionstart-deps.sh`, `exec_module` no `plan_state`).
+- **O furo:** a terceira tentativa era `cache/*/<nome>/*/<rel>` — qualquer marketplace, versão
+  mais alta —, então um plugin homônimo de outro marketplace virava código rodando com os
+  privilégios do usuário.
+- **Hoje:**
+  - as três tentativas só aceitam o marketplace cravado em `MERCADO="pedro-plugins"` (a suíte
+    da fonte o confere contra o `marketplace.json`);
+  - a raiz de `CLAUDE_PLUGIN_ROOT` é resolvida por `pwd -P` antes de escolher irmão;
+  - entre versões vale a que `installed_plugins.json` registra (sem registro, a mais alta
+    entre pastas cujo nome É versão, por `escolhe_versao`);
+  - nome ou caminho fora do molde (absoluto, com `..`, curinga) sai com **2** — o 3 continua
+    sendo "não achei".
+- [confirmado — cabeçalho e validação de argumentos do arquivo;
+  `bash _shared/resolve-plugin.sh lixeiro ../x` → `caminho inválido (só relativo, sem '..')`,
+  `rc=2`, e `python3 _shared/test_resolve_plugin.py` → `OK (59 checks)` neste run]
 
 É um mapa explícito, não "todos os arquivos em todos os consumidores", porque consumidores
 diferentes vendoram arquivos diferentes. `--check` não copia: roda `cmp -s` e sai 1 com
@@ -1442,15 +1484,19 @@ recomputada do corpo **depois** do frontmatter final, e **doc autoral é intocá
 (`authored-by: human` é pulado). Falha ALTO: sem `HEAD` resolvível não escreve nada
 (*"carimbo pela metade é pior que carimbo velho"*).
 
-⚠️ **Desde 2026-11-11 o carimbo trata o repositório como possivelmente hostil.** Doc cujo
-realpath sai do projeto é pulado (`pattern_check.py:_dentro_do_projeto`); doc que é symlink
-só é seguido quando o alvo é um `.md` dentro da casa da doc ou da pasta do próprio doc
-(`_alvo_do_carimbo` — antes, um symlink versionado para `ledger.json` ou `README` era
-reescrito); a gravação é por `mkstemp` + `os.replace` (`_grava_atomico`), porque o `<doc>.tmp`
-de nome previsível seguia symlink; e toda substituição no frontmatter usa função no
-`re.sub`, para que texto vindo do `CLAUDE.md` ou do `project:` do doc nunca vire template.
-Cada recusa sai em `skipped` com o motivo. [confirmado — leitura dos símbolos; suíte nova
-`plugins/project-skills/lib/test_pattern_check_seguranca.py`]
+⚠️ **Desde 2026-11-11 o carimbo trata o repositório como possivelmente hostil.**
+
+- Doc cujo realpath sai do projeto é pulado (`pattern_check.py:_dentro_do_projeto`).
+- Doc que é symlink só é seguido quando o alvo é um `.md` dentro da casa da doc ou da pasta
+  do próprio doc (`_alvo_do_carimbo` — antes, um symlink versionado para `ledger.json` ou
+  `README` era reescrito).
+- A gravação é por `mkstemp` + `os.replace` (`_grava_atomico`), porque o `<doc>.tmp` de nome
+  previsível seguia symlink.
+- Toda substituição no frontmatter usa função no `re.sub`, para que texto vindo do
+  `CLAUDE.md` ou do `project:` do doc nunca vire template.
+- Cada recusa sai em `skipped` com o motivo.
+- [confirmado — leitura dos símbolos; suíte nova
+  `plugins/project-skills/lib/test_pattern_check_seguranca.py`]
 
 Camadas por cima do contrato:
 
@@ -1743,7 +1789,7 @@ páginas do `/visual` digitadas pelo modelo custavam **20-31 KB de HTML por pág
     mediu na tela quatro blocos abertos (4, 1, 6 e 3 linhas) que ele não pediu para ver. Sobrou
     uma válvula só: `"aberto": true` no spec força abrir — **revelar mais nunca esconde**, então
     esta é segura de deixar na mão de quem escreve. Bloco vazio não chega aqui: o validador
-    recusa evidência sem `output`. [confirmado — `test_visual_page.py`, 3 checks]
+    recusa evidência sem `output`. [confirmado — `python3 plugins/visual/lib/test_visual_page.py`]
   - **`r_artefato()` emite a saída para ver o artefato grande.** A moldura fica pequena de
     propósito no fluxo do documento — artefato em tamanho natural quebra a leitura e empurra a
     decisão pra fora da tela —, e desde 2026-08-02 a barra carrega dois botões escritos pelo
@@ -1752,13 +1798,13 @@ páginas do `/visual` digitadas pelo modelo custavam **20-31 KB de HTML por pág
     `<a target="_blank">` e não `window.open()` porque bloqueador de popup mata o segundo e a
     página roda em `file://`; `.artefato:fullscreen` traz `background` próprio porque o
     navegador pinta branco por padrão e o tema escuro piscaria; sem Fullscreen API o clique cai
-    em abrir-em-aba, nunca fica sem resposta. [confirmado — `test_visual_page.py`, 11 checks]
+    em abrir-em-aba, nunca fica sem resposta. [confirmado — `python3 plugins/visual/lib/test_visual_page.py`]
   - **`erros_de_estilo()` recusa prosa em TODO campo de texto do spec** — título, corpo,
     pergunta, aviso, sumário. Quatro checagens: ≤ 140 caracteres por bullet, uma frase por
     bullet, sem conectivo de continuação abrindo, no máximo 6 bullets por bloco. Estourar é
     `exit 2` **sem escrever a página**, com a lista inteira de erros de uma vez. As regras e a
     calibração estão em `patterns.md §2.7`; o princípio que as gerou, no doc autoral
-    `quality-goals.md`. [confirmado — `test_visual_page.py`, 25 checks]
+    `quality-goals.md`. [confirmado — `python3 plugins/visual/lib/test_visual_page.py`]
     ⚠️ **Desde 2026-08-03 a régua não mora mais aqui** — ela é `_shared/regua_texto.py` (§7.4),
     e o que sobrou neste módulo é a **declaração de perfil**: uma constante, `PERFIL = "pagina"`.
     A função homônima local continua existindo, mas só delega. O motivo é o mesmo que criou o
@@ -1770,7 +1816,7 @@ páginas do `/visual` digitadas pelo modelo custavam **20-31 KB de HTML por pág
     primeiro bullet da consequência mais a contagem do resto — promoção de conteúdo, não campo
     à parte, que seria onde amaciar um problema grave. `_placar()` acrescenta a contagem
     agregada no topo, sempre aberta. Medido na mesma página antes e depois: **89% → 46% de
-    texto exposto de cara**. [confirmado — `test_visual_page.py`, 22 checks]
+    texto exposto de cara**. [confirmado — `python3 plugins/visual/lib/test_visual_page.py`]
   - **O `.tri` solto vira item de decisão quando há veredito** — `r_tri` emite o mesmo
     contrato do `item` (radios `fb-N` + `onFbChange` + textarea + contador em `ctx`), com o
     problema como título do feedback-head e o corpo do tri sem repeti-lo
@@ -1818,14 +1864,11 @@ páginas do `/visual` digitadas pelo modelo custavam **20-31 KB de HTML por pág
 
 ### 8.8 `branch_state.py` — quais branches dá pra apagar
 
-O problema, medido no cabeçalho: **`git branch --merged` mente por omissão** — só enxerga merge
-por ancestralidade, e squash-merge (o botão padrão do GitHub) produz sha novo. **`classify()`**
-(god node) devolve três categorias: `merged` (o git já reconhece), `equivalent` (conteúdo já na
-base por patch-id — exatamente o que o `--merged` perde) e `unique` (tem commit que só existe
-ali). A terceira é a razão de o módulo não apagar nada sozinho: *"uma limpeza em bloco mataria
-justamente o que você esqueceu de mergear"*. O único verbo que ESCREVE é `prune`, e ele exige
-nomes explícitos, cria tag de resgate antes de cada remoção e recusa branch com trabalho
-exclusivo. `BASE_FALLBACKS = ("main", "master", "trunk", "develop")`, `PARADA_DIAS = 30`.
+O problema, medido no cabeçalho: **`git branch --merged` mente por omissão** — só enxerga merge por ancestralidade, e squash-merge (o botão padrão do GitHub) produz sha novo.
+- **`classify()`** (god node) devolve três categorias: `merged` (o git já reconhece), `equivalent` (conteúdo já na base por patch-id — exatamente o que o `--merged` perde) e `unique` (tem commit que só existe ali).
+- A terceira é a razão de o módulo não apagar nada sozinho: *"uma limpeza em bloco mataria justamente o que você esqueceu de mergear"*.
+- O único verbo que ESCREVE é `prune`, e ele exige nomes explícitos, cria tag de resgate antes de cada remoção e recusa branch com trabalho exclusivo.
+- `BASE_FALLBACKS = ("main", "master", "trunk", "develop")`, `PARADA_DIAS = 30`.
 
 ### 8.9 `doc_lint.py` — lint mecânico do conteúdo da doc
 
@@ -1835,15 +1878,19 @@ env-var citada que nenhum arquivo lê, hash de commit que não resolve em `git c
 inline ou uma linha por token em `.claude/.project-doc/lint-allow.txt`. Roda só sobre o BODY —
 o frontmatter fora, porque o hash8 da `doc-sig` confundiria o check de commit.
 
-⚠️ **Desde 2026-11-12 o lint tem TRÊS saídas, não duas**: `0` limpo, `1` com FAIL e `2`
-**NÃO LIDO** — algum `--docs` não abriu, ou o escopo não tinha doc nenhum. Antes, doc que não
-abria devolvia lista vazia e o resumo dizia *"0 FAIL"*, um verde de medição que não houve.
-Hoje o resumo do stdout vira o aviso (*"NÃO LIDO: … o '0 FAIL' não vale"*), a mesma frase vai
-ao stderr, e a saída `--json` ganhou a lista `unread`. As regexes do lint também ficaram
-lineares (o padrão de caminho só nasce no início de um token; o de env var não atravessa
-linha), porque arquivo hostil de uma linha só travava a varredura. [confirmado — leitura do
-`main` e das regexes; `python3 plugins/project-skills/lib/test_doc_lint_nao_lido.py` →
-*"16 ok, 0 falhas"* neste run]
+⚠️ **Desde 2026-11-12 o lint tem TRÊS saídas, não duas**:
+
+- `0` limpo, `1` com FAIL e `2` **NÃO LIDO** — algum `--docs` não abriu, ou o escopo não
+  tinha doc nenhum.
+- Antes, doc que não abria devolvia lista vazia e o resumo dizia *"0 FAIL"*, um verde de
+  medição que não houve.
+- Hoje o resumo do stdout vira o aviso (*"NÃO LIDO: … o '0 FAIL' não vale"*), a mesma frase
+  vai ao stderr, e a saída `--json` ganhou a lista `unread`.
+- As regexes do lint também ficaram lineares (o padrão de caminho só nasce no início de um
+  token; o de env var não atravessa linha), porque arquivo hostil de uma linha só travava a
+  varredura.
+- [confirmado — leitura do `main` e das regexes;
+  `python3 plugins/project-skills/lib/test_doc_lint_nao_lido.py` → *"16 ok, 0 falhas"* neste run]
 
 ⚠️ **Depois do reset de história, o check 2 deste lint vira o mais barulhento do repo**: todo
 hash citado em doc antiga deixou de resolver. [inferido — o mecanismo foi lido, o lint não foi
@@ -1875,35 +1922,22 @@ minerado no topo do arquivo):
 - **Mapa** — os minerados (`architecture.md`, `patterns.md`, `data-stores.md`,
   `durability.md`, `runtime.md`). Serve para se situar; **nunca** para reprovar.
 
-Campos da saída: `regua`, `marca_regua`, `ausentes` (mais `ausentes_lei`,
-`ausentes_acordo` e `ausentes_minerados`, a mesma lista separada por natureza), `dispensa`,
-`reabertos`, `correcoes_pendentes` — e `anexos`: os sidecars de protótipo de
-`.claude/docs/prototipo/*.prototipo.md` (`le_anexos`), quarta natureza que **nunca** entra
-em `regua` nem em `marca_regua` — o protótipo troca de tela sem mudar a lei, e contaminar a
-marca congelada acusaria lei mexida à toa; cada anexo sai com os dois gatilhos de reabertura
-nomeados (conjunto divergente do `conjunto-sig` · `design-sig` que não bate mais com o
-`anexo-de`). O formato do sidecar é lei própria: `.claude/docs/prototipo/FORMATO.md`
-(§1.10a de `patterns.md`). Ausência não é achado — projeto sem `constituicao.md`
-simplesmente não tem o eixo, e o programa não escreve nada em lugar nenhum: ele lê.
+Campos da saída:
+- `regua`, `marca_regua`, `ausentes` (mais `ausentes_lei`, `ausentes_acordo` e `ausentes_minerados`, a mesma lista separada por natureza), `dispensa`, `reabertos`, `correcoes_pendentes`.
+- `anexos`: os sidecars de protótipo de `.claude/docs/prototipo/*.prototipo.md` (`le_anexos`), quarta natureza que **nunca** entra em `regua` nem em `marca_regua` — o protótipo troca de tela sem mudar a lei, e contaminar a marca congelada acusaria lei mexida à toa.
+- Cada anexo sai com os dois gatilhos de reabertura nomeados (conjunto divergente do `conjunto-sig` · `design-sig` que não bate mais com o `anexo-de`).
+- O formato do sidecar é lei própria: `.claude/docs/prototipo/FORMATO.md` (§1.10a de `patterns.md`).
+- Ausência não é achado — projeto sem `constituicao.md` simplesmente não tem o eixo, e o programa não escreve nada em lugar nenhum: ele lê.
 
-⚠️ **Mas ausência deixou de ser rodapé: desde 2026-08-12 ela abre o relatório.** O bloco
-`⚠️ LACUNA — N de 16 documentos canônicos não existem neste projeto` (15 em projeto sem
-tela — o denominador acompanha o campo `canonicos`) é a PRIMEIRA linha de
-`texto()`, com uma linha por natureza e o comando que a resolve ao lado (`/start escreve`
-para lei e acordo, `/doc extrai do código` para o mapa) — no fim da página, longe de
-qualquer ação possível, a lacuna era lida como enfeite. Quem cala o bloco é `dispensa.md`
-**com `motivo:` escrito**; dispensa sem motivo não cala e ainda ganha a linha que diz o que
-falta escrever.
+⚠️ **Mas ausência deixou de ser rodapé: desde 2026-08-12 ela abre o relatório.**
+- O bloco `⚠️ LACUNA — N de 16 documentos canônicos não existem neste projeto` (15 em projeto sem tela — o denominador acompanha o campo `canonicos`) é a PRIMEIRA linha de `texto()`, com uma linha por natureza e o comando que a resolve ao lado (`/start escreve` para lei e acordo, `/doc extrai do código` para o mapa) — no fim da página, longe de qualquer ação possível, a lacuna era lida como enfeite.
+- Quem cala o bloco é `dispensa.md` **com `motivo:` escrito**; dispensa sem motivo não cala e ainda ganha a linha que diz o que falta escrever.
 
-⚠️ **E o bloco não é só aviso: ele PARA a missão.** A skill (`skills/doc-load/SKILL.md`,
-seção *"A oferta"*) manda que, saindo `⚠️ LACUNA`, nada mais aconteça — sem plano, sem
-código, sem abrir outro arquivo — até o dono ver o bloco literal e escolher entre preencher
-agora (chamando a skill que a própria saída nomeia) ou seguir sem régua assumindo o risco.
-Quem decide qual documentação o projeto vai ter é ele; silêncio não conta como resposta.
-Sem lacuna — ou com dispensa de motivo escrito — não há oferta e a missão segue direto.
-⚠️ **Com o dono ausente, a espera vira pendência, não parada** — a mesma seção abre a saída
-para o modo autônomo (`/sprint`, headless): não espere resposta de quem não está lá; grave
-o bloco literal como pendência do relatório final e siga sem régua para o que falta.
+⚠️ **E o bloco não é só aviso: ele PARA a missão.**
+- A skill (`skills/doc-load/SKILL.md`, seção *"A oferta"*) manda que, saindo `⚠️ LACUNA`, nada mais aconteça — sem plano, sem código, sem abrir outro arquivo — até o dono ver o bloco literal e escolher entre preencher agora (chamando a skill que a própria saída nomeia) ou seguir sem régua assumindo o risco.
+- Quem decide qual documentação o projeto vai ter é ele; silêncio não conta como resposta.
+- Sem lacuna — ou com dispensa de motivo escrito — não há oferta e a missão segue direto.
+- ⚠️ **Com o dono ausente, a espera vira pendência, não parada** — a mesma seção abre a saída para o modo autônomo (`/sprint`, headless): não espere resposta de quem não está lá; grave o bloco literal como pendência do relatório final e siga sem régua para o que falta.
 
 ⚠️ **A marca é a MESMA receita do shell, e isso é a decisão, não um detalhe.** É o `cksum`
 POSIX do CORPO (frontmatter fora), reimplementado em Python para rodar onde não há shell, e
@@ -1931,11 +1965,11 @@ files listados: 40      hyperedges que passam o filtro: 6
 ```
 
 Contra a medição de 2026-08-08 (`nodes: 3791`, `links: 4961`, `source_file distintos: 259`,
-`built_at_commit: 2587006`), que é a que os outros docs citam.
+`built_at_commit: 2587006`, que não resolve mais: medição histórica que não dá para refazer).
 
 Como ler esses números:
 
-- ⚠️ **Eles valem para `2587006` e só.** Todo modo que ESCREVE doc roda `graphify update --force`
+- ⚠️ **Eles valem para o `built_at_commit` da extração e só** (o `2587006` da medição antiga não resolve mais). Todo modo que ESCREVE doc roda `graphify update --force`
   antes, então mudam a cada rodada. O que é utilizável é o par número + `built_at_commit`.
 - ⚠️ **Os 60 god nodes são o TETO, não uma medição** — `graph_map.py:build_map` corta em
   `top_gods=60`; o número não sobe nem que o repo dobre. Idem `files`, cortado em `top_files=40`.
@@ -1945,16 +1979,10 @@ Como ler esses números:
   `Graphify-Guard Net`, `Hook Config (PreToolUse)` e `Project-Doc Generator`.
 - **É mapa, não verdade** — aponta onde olhar; confirme no código real.
 
-Um god node deste grafo merece leitura como sintoma, não como componente: **`check()`**. Ele
-aparece definido em nove arquivos diferentes, todos suítes de teste, e nunca em código de
-produção [confirmado — `grep -rn --include='*.py' '^def check\('` neste run devolve
-`test_conformance.py`, `test_askq_lint.py`, `test_md2deck.py`, `test_plan_state.py`,
-`test_visual_page.py`, `test_journal.py`, `test_graph_map.py`, `test_doc_lint.py`,
-`test_pattern_check.py`, `test_branch_state.py`, `test_hook_contract.py`,
-`test_public_repo_check.py`]. O fan-in alto dele não é acoplamento: é o **idioma de suíte deste
-repo** — sem framework, uma função `check(label, cond)` por arquivo, contador de ok/FAIL e uma
-linha de resumo no fim. `areas()` e `_make_project()` são a mesma coisa em escala menor: helpers
-de fixture dentro de `test_conformance.py` e `test_pattern_check.py`.
+Um god node deste grafo merece leitura como sintoma, não como componente: **`check()`**.
+- Ele aparece definido em nove arquivos diferentes, todos suítes de teste, e nunca em código de produção [confirmado — `grep -rn --include='*.py' '^def check\('` neste run devolve `test_conformance.py`, `test_askq_lint.py`, `test_md2deck.py`, `test_plan_state.py`, `test_visual_page.py`, `test_journal.py`, `test_graph_map.py`, `test_doc_lint.py`, `test_pattern_check.py`, `test_branch_state.py`, `test_hook_contract.py`, `test_public_repo_check.py`].
+- O fan-in alto dele não é acoplamento: é o **idioma de suíte deste repo** — sem framework, uma função `check(label, cond)` por arquivo, contador de ok/FAIL e uma linha de resumo no fim.
+- `areas()` e `_make_project()` são a mesma coisa em escala menor: helpers de fixture dentro de `test_conformance.py` e `test_pattern_check.py`.
 
 ## 10. A receita de instalação — o manifest do bootstrap
 
@@ -1967,13 +1995,13 @@ Os marketplaces declarados, com quantos plugins cada um traz e quais nascem **de
 ```
 agent-browser              1
 claude-hud                 1
-claude-plugins-official   14 plugins   desligados: claude-md-management, explanatory-output-style,
+claude-plugins-official   14 plugins   desligados: claude-md-management, explanatory-output-style,  <!-- acopla-ok: saída derivada do próprio manifest, que é o ÍNDICE -->
                                                    github, security-guidance, sonatype-guide
 impeccable                 1                                                       ← novo
 obsidian-skills            1
 openai-codex               1
 pedro-plugins             26 plugins   desligados: graphify-guard  <!-- acopla-ok: saída derivada do próprio manifest, que é o ÍNDICE -->
-voltagent-subagents       10 plugins   TODOS desligados
+voltagent-subagents       10 plugins   TODOS desligados  <!-- acopla-ok: saída derivada do próprio manifest, que é o ÍNDICE -->
 ```
 
 O `pedro-plugins` declara os **26** plugins um a um — é isso que o `check_catalogo` compara <!-- acopla-ok: o manifest é o índice, e o check_catalogo é quem cobra a divergência -->
@@ -1990,36 +2018,47 @@ receita em 2026-11-14 (`523df32c`, *"o sync parava de religar o plugin que o don
 ⚠️ **Plugin desligado no manifest e LIGADO na máquina é desvio que o `conformance.py` acusa** — era o caso desta máquina de desenvolvimento para `project-skills` e `vistoria` antes do religamento, e por isso o desvio aparecia aqui em vez de no cliente.
 
 ⚠️ **Desde 2026-08-21 o merge de permissões pede CONSENTIMENTO, e desde a correção de segurança
-de 2026-11 não há exceção.** O `allow` de `config/settings-defaults.json` liga aprovação
-automática de comandos na máquina de quem instala — default de risco não nasce ligado
-(Artigo 2). O bloco `CONSENTIMENTO` de `plugins/bootstrap/hooks/lib/apply-config.sh` só
-mescla o bloco `permissions` quando a marca `~/.claude/pedro-plugins-permissions-ok` existe
-no disco; quem a grava é o `/bootstrap` (setup, `apply-config.sh --consentir`), depois de
-mostrar a lista (`apply-config.sh --listar`). **A marca não é arquivo vazio: guarda o
-`sha256:` da lista de regras que o usuário viu, seguido das próprias linhas**, e
-`cfgjson.py:cmd_consent_estado` a lê como `ok`, `ausente`, `antiga` (vazia, de versão
-anterior, ou adulterada) ou `mudou` (com `+`/`-` por regra) — release que acrescenta regra
-invalida o "sim" antigo. Sem marca válida, env + flags seguem aplicados e as permissões
-esperam, com aviso na saída. A anistia antiga (uma permissão do Playwright citada em
-qualquer ponto do `settings.json` gravava a marca sozinha) foi removida. [confirmado —
-bloco `CONSENTIMENTO` de `apply-config.sh` e `cfgjson.py` lidos neste run]
+de 2026-11 não há exceção.**
+
+- **Por quê:** o `allow` de `config/settings-defaults.json` liga aprovação automática de
+  comandos na máquina de quem instala — default de risco não nasce ligado (Artigo 2).
+- **A trava:** o bloco `CONSENTIMENTO` de `plugins/bootstrap/hooks/lib/apply-config.sh` só
+  mescla o bloco `permissions` quando a marca `~/.claude/pedro-plugins-permissions-ok` existe
+  no disco.
+- **Quem grava a marca:** o `/bootstrap` (setup, `apply-config.sh --consentir`), depois de
+  mostrar a lista (`apply-config.sh --listar`).
+- **A marca não é arquivo vazio: guarda o `sha256:` da lista de regras que o usuário viu,
+  seguido das próprias linhas.** `cfgjson.py:cmd_consent_estado` a lê como:
+  - `ok`;
+  - `ausente`;
+  - `antiga` (vazia, de versão anterior, ou adulterada);
+  - `mudou` (com `+`/`-` por regra) — release que acrescenta regra invalida o "sim" antigo.
+- **Sem marca válida**, env + flags seguem aplicados e as permissões esperam, com aviso na
+  saída.
+- A anistia antiga (uma permissão do Playwright citada em qualquer ponto do `settings.json`
+  gravava a marca sozinha) foi removida.
+- [confirmado — bloco `CONSENTIMENTO` de `apply-config.sh` e `cfgjson.py` lidos neste run]
 
 **O que o allow aprova.** Nada que age fora da máquina nem roda código que o modelo escreveu
-na hora: sem `python*`, `node*`, `perl*`, `bun*`, `env*`, `xargs*`, `timeout*`, `WebFetch` e
-sem `browser_run_code`/`browser_evaluate`/`browser_file_upload`. As únicas exceções são
-`python3` e `node` **por script**, não por diretório: `plugins/bootstrap/lib/script_audit.py`
-(novo em 2026-11-11) classifica cada script que as skills chamam e grava o retrato
-`config/plugin-scripts.baseline.json` — quem cria processo, avalia texto como código, carrega
-código escolhido em tempo de execução, fala com a rede ou não dá para ler fica em
-`pedem_aprovacao` e ganha regra de `ask`; o resto entra em `scripts` e ganha uma regra de
-`allow` com o caminho exato no cache do próprio marketplace
-(`cfgjson.py:_regras_de_scripts`, que reclassifica a cópia que está de fato no cache antes de
-liberar). O `ask` fixo dos defaults é um só, escrita dentro do cache
-(`Edit(/{{CLAUDE_DIR}}/plugins/cache/**)`, lido de `settings-defaults.json` neste run). O teste de
-allow proibido reprova a CLASSE (interpretador, embrulho, rede aberta, JS de navegador), não
-só os nomes já removidos. [confirmado — docstring de `script_audit.py` e
-`cfgjson.py:_regras_de_scripts`/`_regras_de_ask` lidos neste run; a suíte é
-`plugins/bootstrap/lib/test_script_audit.py`]
+na hora:
+
+- **Fora do allow:** `python*`, `node*`, `perl*`, `bun*`, `env*`, `xargs*`, `timeout*`,
+  `WebFetch` e `browser_run_code`/`browser_evaluate`/`browser_file_upload`.
+- **As únicas exceções são `python3` e `node` por script, não por diretório:**
+  - `plugins/bootstrap/lib/script_audit.py` (novo em 2026-11-11) classifica cada script que as
+    skills chamam e grava o retrato `config/plugin-scripts.baseline.json`;
+  - quem cria processo, avalia texto como código, carrega código escolhido em tempo de
+    execução, fala com a rede ou não dá para ler fica em `pedem_aprovacao` e ganha regra de
+    `ask`;
+  - o resto entra em `scripts` e ganha uma regra de `allow` com o caminho exato no cache do
+    próprio marketplace (`cfgjson.py:_regras_de_scripts`, que reclassifica a cópia que está
+    de fato no cache antes de liberar).
+- **O `ask` fixo dos defaults é um só**, escrita dentro do cache
+  (`Edit(/{{CLAUDE_DIR}}/plugins/cache/**)`, lido de `settings-defaults.json` neste run).
+- **O teste de allow proibido reprova a CLASSE** (interpretador, embrulho, rede aberta, JS de
+  navegador), não só os nomes já removidos.
+- [confirmado — docstring de `script_audit.py` e `cfgjson.py:_regras_de_scripts`/`_regras_de_ask`
+  lidos neste run; a suíte é `plugins/bootstrap/lib/test_script_audit.py`]
 
 **O que o sync do hook instala.** O `session-sync.sh` chama o `apply.sh` sem argumento, e sem
 `--install-new` o apply só liga e desliga o que já está instalado; marketplace de terceiro e
@@ -2028,15 +2067,10 @@ plugin novo do manifest viram um aviso (`systemMessage` + `additionalContext`) e
 
 ### 10.1 Dependência externa de plugin — a terceira categoria do manifest
 
-`ferramentas_externas.itens` lista binários que **plugins deste marketplace** precisam e que não
-são instaláveis via marketplace. A lista se lê do próprio manifest
-(`python3 -c "import json;print([i['comando'] for i in json.load(open('plugins/bootstrap/config/manifest.json'))['ferramentas_externas']['itens']])"`
-→ `['graphify', 'jq', 'node', 'gh']` neste run). `node` e `gh` entraram no pente fino de
-2026-08-21 — `node` porque o daemon de live-sync do `visual` e o renderizador do `archify`
-rodam nele (sem node os dois **avisam e degradam**, nenhum trava), `gh` porque as skills de
-`sprint` e `ship` conferem o run de CI por `gh run list/view`; `jq` carrega
-`requerido_por: []` de propósito (só o snapshot de máquina que CLONOU o repo o usa — acusar
-toda máquina sem jq seria alarme falso). O primeiro item, copiado literal:
+`ferramentas_externas.itens` lista binários que **plugins deste marketplace** precisam e que não são instaláveis via marketplace.
+- A lista se lê do próprio manifest (`python3 -c "import json;print([i['comando'] for i in json.load(open('plugins/bootstrap/config/manifest.json'))['ferramentas_externas']['itens']])"` → `['graphify', 'jq', 'node', 'gh']` neste run).
+- `node` e `gh` entraram no pente fino de 2026-08-21 — `node` porque o daemon de live-sync do `visual` e o renderizador do `archify` rodam nele (sem node os dois **avisam e degradam**, nenhum trava), `gh` porque as skills de `sprint` e `ship` conferem o run de CI por `gh run list/view`; `jq` carrega `requerido_por: []` de propósito (só o snapshot de máquina que CLONOU o repo o usa — acusar toda máquina sem jq seria alarme falso).
+- O primeiro item, copiado literal:
 
 ```json
 {"comando": "graphify", "pacote": "graphifyy",
@@ -2393,8 +2427,8 @@ plugins/guardrails/lib/test_askq_lint.py        :: ── 54 passou · 0 falhou 
 plugins/intent-guard/lib/test_ledger.py         :: test_ledger: OK
 plugins/project-skills/lib/test_doc_lint.py     :: TODOS OS 44 CHECKS PASSARAM   # acopla-ok: saída literal da suíte
 plugins/project-skills/lib/test_doc_load.py     :: 53 passou · 0 falhou
-plugins/project-skills/lib/test_graph_map.py    :: TODOS OS 23 CHECKS PASSARAM
-plugins/project-skills/lib/test_journal.py      :: TODOS OS 123 CHECKS PASSARAM
+plugins/project-skills/lib/test_graph_map.py    :: TODOS OS 23 CHECKS PASSARAM   # acopla-ok: saída literal da suíte
+plugins/project-skills/lib/test_journal.py      :: TODOS OS 123 CHECKS PASSARAM  # acopla-ok: saída literal da suíte
 plugins/project-skills/lib/test_organism.py     :: test_organism: abertura apresenta o herdado item a item (S-12) ✓
 plugins/project-skills/lib/test_pattern_check.py:: TODOS OS 101 CHECKS PASSARAM  # acopla-ok: saída literal da suíte
 plugins/project-skills/lib/test_plan_state.py   :: OK
@@ -2467,13 +2501,16 @@ verde sem rodar nada).
 
 ⚠️ **Os checks que a suíte do release-gate ganhou nesta rodada cobrem um falso positivo do
 GATILHO, não de uma checagem.** (Quantos ela tem hoje sai do próprio comando:
-`bash .claude/hooks/test_release_gate.sh | tail -1`.) O gate lia o corpo de um heredoc como se fosse comando: texto
-colado dentro de um `<<EOF` que **mencionasse** as palavras do gatilho (`git commit`) disparava
-o gate e bloqueava a edição — aconteceu 3× em 2026-08-09. O conserto é
-`.claude/hooks/release-gate.sh:sem_heredoc`, que apaga o corpo do heredoc antes do
-`re.split` que tokeniza o comando; os dois casos novos da suíte são *"corpo de heredoc não
-dispara o gatilho"* e *"o comando real DEPOIS do heredoc continua disparando"* [confirmado —
-`bash .claude/hooks/test_release_gate.sh` → `OK (73 checks)` neste run].
+`bash .claude/hooks/test_release_gate.sh | tail -1`.)
+
+- **O defeito:** o gate lia o corpo de um heredoc como se fosse comando. Texto colado dentro
+  de um `<<EOF` que **mencionasse** as palavras do gatilho (`git commit`) disparava o gate e
+  bloqueava a edição — aconteceu 3× em 2026-08-09.
+- **O conserto:** `.claude/hooks/release-gate.sh:sem_heredoc` apaga o corpo do heredoc antes
+  do `re.split` que tokeniza o comando.
+- **Os dois casos novos da suíte:** *"corpo de heredoc não dispara o gatilho"* e *"o comando
+  real DEPOIS do heredoc continua disparando"*.
+- [confirmado — `bash .claude/hooks/test_release_gate.sh` → `OK (73 checks)` neste run]
 
 ⚠️ **`.claude/hooks/test_release_gate.sh` fica FORA dos dois globs do check D/F** — ela mora em
 `.claude/hooks/`, não em `plugins/<nome>/`, então nenhum commit a dispara automaticamente.
@@ -2557,13 +2594,17 @@ nesse arquivo.
 O rodapé da própria ferramenta é a régua de como usar isso: *"Cada achado é ONDE OLHAR, não
 veredito. Confira no arquivo antes de consertar."*
 
-⚠️ **Os 39 achados `R6-nome-*` são de RÉGUA NOVA, não de código novo.** O scanner passou a
-cobrar um molde de nome (`<evento>-<verbo>-<assunto>`, com lista fechada de verbos) e quase
-todo hook do repo é anterior a ele — inclusive os do `project-skills`, que só mudaram de
-diretório. Os hooks dos dois plugins novos (`sessionstart-avisa-privado.sh`,
-`pretooluse-barra-pr-externo.sh`) nasceram no molde e não somam achado. Sobrou **um** 🟡 R5,
-o do `sessionstart-doc.sh`; o do `session-sync.sh` do bootstrap não aparece mais
-(`python3 scripts/hook_contract.py | grep -B1 'MÉDIA'` neste run).
-⚠️ **A queda de registros ao longo das últimas rodadas não removeu comportamento**: são os
-três `ExitPlanMode` virando um portão único que chama os outros dois (§6). O total corrente é
-o que a primeira linha do comando imprime — nunca um número copiado dela.
+⚠️ **Os 39 achados `R6-nome-*` são de RÉGUA NOVA, não de código novo.**
+
+- O scanner passou a cobrar um molde de nome (`<evento>-<verbo>-<assunto>`, com lista fechada
+  de verbos), e quase todo hook do repo é anterior a ele — inclusive os do `project-skills`,
+  que só mudaram de diretório.
+- Os hooks dos dois plugins novos (`sessionstart-avisa-privado.sh`,
+  `pretooluse-barra-pr-externo.sh`) nasceram no molde e não somam achado.
+- Sobrou **um** 🟡 R5, o do `sessionstart-doc.sh`; o do `session-sync.sh` do bootstrap não
+  aparece mais (`python3 scripts/hook_contract.py | grep -B1 'MÉDIA'` neste run).
+
+⚠️ **A queda de registros ao longo das últimas rodadas não removeu comportamento**:
+
+- São os três `ExitPlanMode` virando um portão único que chama os outros dois (§6).
+- O total corrente é o que a primeira linha do comando imprime — nunca um número copiado dela.

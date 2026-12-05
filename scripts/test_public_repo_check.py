@@ -156,7 +156,7 @@ def env_limpo(**extra):
 
 def roda_git(raiz, *args):
     subprocess.run(["git", "-C", raiz] + list(args), check=True, capture_output=True,
-                   env=env_limpo(), stdin=subprocess.DEVNULL)
+                   env=env_limpo(), stdin=subprocess.DEVNULL, start_new_session=True)
 
 
 def escreve(raiz, nome, texto):
@@ -167,7 +167,7 @@ def escreve(raiz, nome, texto):
 def gate(raiz, *args, **env):
     r = subprocess.run([sys.executable, os.path.join(raiz, "scripts", "public_repo_check.py")]
                        + list(args), cwd=raiz, capture_output=True, stdin=subprocess.DEVNULL,
-                       env=env_limpo(**env), timeout=120)
+                       env=env_limpo(**env), timeout=120, start_new_session=True)
     return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
 
 
@@ -451,7 +451,8 @@ if POSIX and BASH:
         os.chmod(os.path.join(plantado, "sed"), 0o755)
         r = subprocess.run([BASH, os.path.join(os.path.dirname(SCRIPT), "test_sem_jq.sh")],
                            cwd=os.path.dirname(os.path.dirname(SCRIPT)), capture_output=True,
-                           stdin=subprocess.DEVNULL, timeout=280, env=dict(os.environ, TMPDIR=tmp))
+                           stdin=subprocess.DEVNULL, timeout=280, env=dict(os.environ, TMPDIR=tmp),
+                           start_new_session=True)
         saida = r.stdout.decode("utf-8", "replace")
         check("test_sem_jq.sh roda verde com TMPDIR privado", r.returncode == 0
               and saida.rstrip().endswith("verde"))
@@ -463,6 +464,14 @@ if POSIX and BASH:
               "test-sem-jq-%d" % os.getpid() not in saida)
     finally:
         shutil.rmtree(tmp, onerror=_rm)
+
+# ─── a licença da raiz é isenta, e SÓ ela (titular de copyright é público) ────
+_allow_real = G.carrega_allow()
+_isento = lambda p: any(G.fnmatch.fnmatch(p, g) for g in _allow_real)  # noqa: E731
+check("LICENSE da raiz isento (linha de copyright nomeia o titular)", _isento("LICENSE"))
+check("isenção da licença não alarga para LICENSE de plugin, LICENSE.md ou subpasta",
+      not _isento("plugins/x/LICENSE") and not _isento("LICENSE.md")
+      and not _isento("sub/LICENSE"))
 
 os.unlink(tmp_terms)
 print("test_public_repo_check: %d asserts ok ✓  (repo: %d ocorrência(s) hoje)"
