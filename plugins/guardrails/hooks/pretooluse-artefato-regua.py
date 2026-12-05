@@ -17,11 +17,17 @@ fora do alcance): sai 0 mudo. Gate de forma que derruba a escrita por causa da
 própria falha é pior que a prosa que ele evitaria.
 
 Desliga: ARTEFATO_REGUA=0
+
+Teto: depois de TETO_DEVOLUCOES recusas na mesma sessão a escrita passa, com
+aviso. Trava sem teto prende o agente num laço de reescrita; o contador mora na
+pasta temporária, um arquivo por sessão (estado global vazaria entre sessões).
 """
 import importlib.util
 import json
 import os
+import re
 import sys
+import tempfile
 
 # CANAIS DE TEXTO EM UTF-8, SEMPRE. No Windows eles nascem na codificação do sistema
 # (cp1252) e o payload do evento — que chega por stdin — é UTF-8: sem isto, todo
@@ -37,6 +43,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 REGUA = os.path.join(os.path.dirname(AQUI), "lib", "regua_texto.py")
 
 DIRS = ("/.claude/visual/", "/.claude/reports/")
+TETO_DEVOLUCOES = 3
+SESSAO_OK = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 EXTS = (".md", ".html")
 # Linha que abre com um destes não é redação: é comando, título, tabela, markup
 # ou citação. Medir isso viraria ruído de sintaxe, não achado de prosa.
@@ -83,6 +91,27 @@ def problemas_de(texto, caminho):
     return mod.erros_de_estilo(linhas, "o artefato", "pagina")
 
 
+def _contador(sid):
+    return os.path.join(tempfile.gettempdir(), "claude-artefato-regua", "%s.devolucoes" % sid)
+
+
+def _le(sid):
+    try:
+        with open(_contador(sid), encoding="utf-8") as fh:
+            return int(fh.read().strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def _grava(sid, n):
+    try:
+        os.makedirs(os.path.dirname(_contador(sid)), exist_ok=True)
+        with open(_contador(sid), "w", encoding="utf-8") as fh:
+            fh.write(str(n))
+    except OSError:
+        pass
+
+
 def main():
     if os.environ.get("ARTEFATO_REGUA") == "0":
         return 0
@@ -102,6 +131,16 @@ def main():
     probs = problemas_de(texto, caminho)
     if not probs:
         return 0
+
+    sid = str(ev.get("session_id") or "")
+    if SESSAO_OK.match(sid):
+        devolucoes = _le(sid)
+        if devolucoes >= TETO_DEVOLUCOES:
+            sys.stderr.write("artefato-regua: teto de %d recusas nesta sessão atingido — "
+                             "a escrita passa, mas o texto continua fora da régua\n"
+                             % TETO_DEVOLUCOES)
+            return 0
+        _grava(sid, devolucoes + 1)
 
     sys.stderr.write(
         "⛔ artefato recusado pela régua de forma\n\n  "

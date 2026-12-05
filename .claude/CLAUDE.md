@@ -4,7 +4,12 @@
 # Project Reference
 
 ## Visão Geral
-Marketplace **público** de plugins do Claude Code (quantos: `python3 -c "import json;print(len(json.load(open('.claude-plugin/marketplace.json'))['plugins']))"`) (skills em Markdown, hooks em Bash, motores em Python stdlib), distribuído por git e catalogado em `.claude-plugin/marketplace.json`. Não é aplicação: é biblioteca de comportamento. Sem build e sem lockfile; o único passo de "compilação" é o vendoring de `_shared/`. **CI há uma, e é de portabilidade** — `.github/workflows/portability.yml` roda o mesmo bloco do gate de commit no push para `main` (branch de sonda se mede por disparo manual), no pull request e sob `workflow_dispatch`, nos três sistemas, por `scripts/run_suites.py` (teto por suíte, não para na primeira falha). O `marketplace.json` é a fonte da verdade da distribuição, não `ls plugins/`.
+Marketplace **público** de plugins do Claude Code (quantos: `python3 -c "import json;print(len(json.load(open('.claude-plugin/marketplace.json'))['plugins']))"`) (skills em Markdown, hooks em Bash, motores em Python stdlib), distribuído por git e catalogado em `.claude-plugin/marketplace.json`.
+- Não é aplicação: é biblioteca de comportamento.
+- Sem build e sem lockfile; o único passo de "compilação" é o vendoring de `_shared/`.
+- **CI há uma, e é de portabilidade** — `.github/workflows/portability.yml` roda o mesmo bloco do gate de commit no push para `main` (branch de sonda se mede por disparo manual), no pull request e sob `workflow_dispatch`, nos três sistemas, por `scripts/run_suites.py` (teto por suíte, não para na primeira falha).
+- O `marketplace.json` é a fonte da verdade da distribuição, não `ls plugins/`.
+
 **Tipo:** lib · **Stack:** Markdown + Bash + Python 3 stdlib (+ Node stdlib no daemon do visual) · **PM:** nenhum
 
 ## Quick Commands
@@ -35,8 +40,8 @@ bash plugins/project-skills/hooks/test_plan_gate.sh
 - ⚠️ **Mudou um plugin? Pergunte SEMPRE o que mais tem que acompanhar** — e a resposta muda conforme o tipo de mudança. Apurado em 2026-08-02: **bump de versão não toca o bootstrap** (o `manifest.json` dele lista plugin por `name` + `enabled`, sem número de versão — verificável com `grep -c '[0-9]\+\.[0-9]\+\.[0-9]\+' plugins/bootstrap/config/manifest.json`). **Plugin NOVO toca**, e aí são três arquivos (`plugin.json`, `marketplace.json`, `bootstrap/config/manifest.json`) — quem cobra é `conformance.py:check_catalogo`, **não** o release-gate, então o commit passa e o desvio só aparece no próximo `bootstrap:setup`. **Contrato de skill consumido por outro plugin** só defasa quando foi COPIADO: `handoff` e `qa-loop` apontam para `visual_page.py schema` e `plan_state.py`, que são lidos na hora, então não defasam — cópia em prosa defasaria.
 - ⚠️ **Estado mutável vai em `~/.claude/…`, NUNCA dentro do plugin** (`${CLAUDE_PLUGIN_ROOT}` é cache reescrito a cada bump). Estado por-sessão em `/tmp` **tem que** ser chaveado por `session_id`.
 - ⚠️ **Nunca canonicalize path na chave de um sentinel** — `git rev-parse` dá `/private/var/…` e o recorte de string dá `/var/…`; o `cksum` diverge e o sentinel nunca casa. Use `hooks/lib-project-root.sh`.
-- ⚠️ **Editar `_shared/` sem rodar `scripts/sync-shared.sh`** deixa as 117 cópias vendoradas defasadas (o número sai do mapa, nunca daqui: `sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -c '::'`) — fix de código compartilhado nasce em `_shared/`, nunca na cópia.
-- ⚠️ **A história do git foi recriada em 2026-07-31** (commit órfão único `2587006`, sem ancestral comum com a anterior). Hash citado em doc velha não resolve mais, e todo mecanismo que compara contra um SHA gravado cai no caminho de cold-start — foi assim que a janela do `doc-touch` virou "690 mil linhas apagadas". Só o `/doc` FULL (skill `project-skills:doc`) reaponta o `ledger.json`.
+- ⚠️ **Editar `_shared/` sem rodar `scripts/sync-shared.sh`** deixa as 118 cópias vendoradas defasadas (o número sai do mapa, nunca daqui: `sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh | grep -c '::'`) — fix de código compartilhado nasce em `_shared/`, nunca na cópia.
+- ⚠️ **A história do git foi recriada em 2026-07-31** (commit órfão, sem ancestral comum com a anterior) e foi reescrita de novo depois: a raiz de hoje sai de `git rev-list --max-parents=0 HEAD`, e o `2587006` que a doc citava como raiz não resolve mais. Hash citado em doc velha não resolve mais, e todo mecanismo que compara contra um SHA gravado cai no caminho de cold-start — foi assim que a janela do `doc-touch` virou "690 mil linhas apagadas". Só o `/doc` FULL (skill `project-skills:doc`) reaponta o `ledger.json`.
 
 ## Documentation Index
 
@@ -54,22 +59,19 @@ bash plugins/project-skills/hooks/test_plan_gate.sh
   → responder "o que a gente guarda?", avaliar impacto de perda, antes de apagar diretório de estado
 - **[durability.md](docs/durability.md)** — quem copia cada depósito, com que frequência, e o que **não** tem cobertura nenhuma; RPO/RTO e restauração testada
   → responder "o que entra no backup?", mexer em retenção, avaliar risco de perda
-- **[runtime.md](docs/runtime.md)** — os fluxos ponta-a-ponta (`grep -c '^## ' docs/runtime.md` menos a seção Pendências; sync do bootstrap, roteamento de doc cross-tool, ponte do context-guard, live-sync do visual, geração de slides, gate de teste do ship, o arranque do SessionStart, a falha do gate de plano o ciclo de vida de um plano de implementação e a varredura de contrato dos hooks, a régua que recusa no ponto de uso, o tier do motor que chega como dado, a ponte de visão por MCP o diagrama que viaja no commit da doc e a trava do PR em repositório de terceiro)
+- **[runtime.md](docs/runtime.md)** — os fluxos ponta-a-ponta (`grep -c '^## ' docs/runtime.md` menos a seção Pendências; sync do bootstrap, roteamento de doc cross-tool, ponte do context-guard, live-sync do visual, geração de slides, gate de teste do ship, o arranque do SessionStart, a falha do gate de plano, o ciclo de vida de um plano de implementação e a varredura de contrato dos hooks, a régua que recusa no ponto de uso, o tier do motor que chega como dado, a ponte de visão por MCP, o diagrama que viaja no commit da doc e a trava do PR em repositório de terceiro)
   → entender como as coisas acontecem de verdade, debugar fluxo cross-plugin, onboarding
 
 ## Diagramas (archify)
 
 Os diagramas de arquitetura vivem em três camadas com nome **estável**, uma por assunto:
-`organismo.html` (o repositório inteiro), `app-<nome>.html` (um por módulo, e quem decide
-se a camada existe é o classificador `grao-de-modulo.py` vendorado na skill — classes A/B/C
-sim, D/E só o organismo, decisão do dono de 2026-08-19) e `fluxo-<slug>.html` (um por
-fluxo que `runtime.md` nomeia — hoje `grep -c '^## ' docs/runtime.md` devolve 25
-(25 fluxos + Pendências)). **As três camadas moram em `docs/fluxos/`**, casa canônica
-**versionada** (o organismo desceu para lá em `1e0bb99`, F14.4; `.claude/archify/` ficou
-só para desenho avulso de sessão do `/archify`) (decisão do dono em 2026-08-13:
-fluxo é doc, entra no commit de conteúdo — e por ser rastreado vale a régua do repo
-público, sem caminho absoluto de máquina dentro do HTML). A régua de quando cada camada
-existe, e o resolvedor de destino, estão em `plugins/archify/skills/archify/SKILL.md`.
+- `organismo.html` (o repositório inteiro);
+- `app-<nome>.html` (um por módulo, e quem decide se a camada existe é o classificador `grao-de-modulo.py` vendorado na skill — classes A/B/C sim, D/E só o organismo, decisão do dono de 2026-08-19);
+- `fluxo-<slug>.html` (um por fluxo que `runtime.md` nomeia — quantos são sai de `grep -c '^## ' docs/runtime.md` menos a seção Pendências).
+
+Onde moram e quem decide:
+- **As três camadas moram em `docs/fluxos/`**, casa canônica **versionada** (o organismo desceu para lá em `fad83093`, F14.4; `.claude/archify/` ficou só para desenho avulso de sessão do `/archify`) (decisão do dono em 2026-08-13: fluxo é doc, entra no commit de conteúdo — e por ser rastreado vale a régua do repo público, sem caminho absoluto de máquina dentro do HTML).
+- A régua de quando cada camada existe, e o resolvedor de destino, estão em `plugins/archify/skills/archify/SKILL.md`.
 
 **Eles se atualizam junto com a doc:** o passo 2b do `/doc-touch` re-renderiza o diagrama de
 toda camada cujo doc foi re-projetado — `architecture.md` puxa o organismo, `runtime.md`
@@ -78,7 +80,15 @@ cru: desenhar direto do código reintroduz o palpite que a doc existe para evita
 ausente na máquina ⇒ avisa e segue; diagrama é camada a mais, nunca pré-requisito.
 
 ## Knowledge Graph (graphify)
-Grafo do marketplace em `graphify-out/` (**8060 nós, 15538 arestas, 600 comunidades / 9 nomeadas no mapa, 60 god nodes**, sobre **655 arquivos** — extração AST de 2026-12-03, `built_at_commit: cc9aefe7`, lida de `graphify-out/GRAPH_REPORT.md` e de `graph_map.py`). ⚠️ **Estes números valem para aquele commit e só.** Todo modo que ESCREVE doc roda `graphify update --force` antes, então eles mudam a cada rodada — o que é utilizável é o par número + `built_at_commit`, nunca o número solto. ⚠️ **O salto de 3791 → 6692 nós não é código novo**: a extração de 31/07 rodou logo depois da história do repositório ser recriada (commit órfão único, ver `architecture.md`) e enxergava só os arquivos que o git rastreava naquele instante; na extração de cc9aefe7 são 655 `source_file` distintos contra 812 rastreados (`git ls-files | wc -l`). ⚠️ **Os 60 god nodes são o TETO, não uma medição** — `graph_map.py:build_map` corta em `top_gods=60`; o número não sobe nem que o repo dobre, e o mesmo vale para os 40 arquivos do mapa (o `graph.json` cru tem 600 comunidades). **Antes de analisar arquitetura ou mexer em código compartilhado entre plugins, consulte o grafo** em vez de grep cego: `graphify query "<pergunta>"` (relações, blast radius), `graphify explain "<símbolo>"`, `graphify path "A" "B"`. É **mapa, não verdade** — aponta onde olhar; confirme no código real. ⚠️ **Nesta extração 744 arestas são INFERRED** (5%, confiança média 0.87, número lido do `GRAPH_REPORT.md`) — aresta pode ser palpite do extrator, não leitura de AST. Refresh: `graphify update . --force` (AST, sem LLM, ~segundos). ⚠️ Nó de **documento** (`SKILL.md`, `*.md`) não é reextraído pelo `update` AST — só pela passada com LLM (`/graphify`); depois de mover um `.md` de lugar, a procedência dele no grafo pode apontar pro caminho velho.
+Grafo do marketplace em `graphify-out/` (**8060 nós, 15538 arestas, 600 comunidades / 9 nomeadas no mapa, 60 god nodes**, sobre **655 arquivos** — extração AST de 2026-12-03, `built_at_commit: cc9aefe7`, lida de `graphify-out/GRAPH_REPORT.md` e de `graph_map.py`).
+- ⚠️ **Estes números valem para aquele commit e só.** Todo modo que ESCREVE doc roda `graphify update --force` antes, então eles mudam a cada rodada — o que é utilizável é o par número + `built_at_commit`, nunca o número solto.
+- ⚠️ **O salto de 3791 → 6692 nós não é código novo**: a extração de 31/07 rodou logo depois da história do repositório ser recriada (commit órfão único, ver `architecture.md`) e enxergava só os arquivos que o git rastreava naquele instante; na extração de cc9aefe7 são 655 `source_file` distintos contra 812 rastreados (`git ls-files | wc -l`).
+- ⚠️ **Os 60 god nodes são o TETO, não uma medição** — `graph_map.py:build_map` corta em `top_gods=60`; o número não sobe nem que o repo dobre, e o mesmo vale para os 40 arquivos do mapa (o `graph.json` cru tem 600 comunidades).
+- **Antes de analisar arquitetura ou mexer em código compartilhado entre plugins, consulte o grafo** em vez de grep cego: `graphify query "<pergunta>"` (relações, blast radius), `graphify explain "<símbolo>"`, `graphify path "A" "B"`.
+- É **mapa, não verdade** — aponta onde olhar; confirme no código real.
+- ⚠️ **Nesta extração 744 arestas são INFERRED** (5%, confiança média 0.87, número lido do `GRAPH_REPORT.md`) — aresta pode ser palpite do extrator, não leitura de AST.
+- Refresh: `graphify update . --force` (AST, sem LLM, ~segundos).
+- ⚠️ Nó de **documento** (`SKILL.md`, `*.md`) não é reextraído pelo `update` AST — só pela passada com LLM (`/graphify`); depois de mover um `.md` de lugar, a procedência dele no grafo pode apontar pro caminho velho.
 
 ## Custom Rules
 
@@ -96,6 +106,16 @@ A pergunta que decide se algo entra no git não é *"isso é útil?"* — é **"
 
 **Registro de trabalho não é produto.** Transcrição de sessão, plano em execução, handoff, achado de mineração e saída de ferramenta ficam no disco e fora do git — a seção 1 do `.gitignore` é essa regra, e ela existe porque foi por aí que nome de cliente vazou para um repositório público.
 
-**Quem cobra:** `scripts/public_repo_check.py` (checagem H do `release-gate.sh`, roda no `git commit` sobre o que está staged). Régua manual: `python3 scripts/public_repo_check.py`. Isenção legítima ganha `public-ok: <motivo>` na linha, ou um glob em `scripts/public_repo_allow.txt` — sempre com o motivo escrito. Regra em prosa não pegou: 368 ocorrências do nome do dono entraram enquanto isto era só um parágrafo. O relatório diz só `arquivo:linha:coluna` e a regra (nunca o trecho). Sem `scripts/public_repo_terms` os termos NÃO rodam: o gate diz isso na saída padrão, e com `CI` definido reprova (exit 3) salvo `--so-estruturais` — o que o CI público passa, porque a lista nunca sobe. `git` falho, arquivo ilegível ou arquivo de termos com UTF-8 inválido dá exit 2, nunca OK. Arquivo de termos vazio, sem seção válida ou com linha de termo fora de seção conta como termos ausentes (exit 3 em CI). O release-gate rotula os três códigos (1 dado pessoal · 2 não mediu · 3 termos sob CI) e lista termos ausentes como NÃO MEDIDO. Arquivo não-UTF-8 é varrido (UTF-16 com BOM; o resto como latin-1) e contado. `--staged` lê o índice.
+**Quem cobra:** `scripts/public_repo_check.py` (checagem H do `release-gate.sh`, roda no `git commit` sobre o que está staged).
+- Régua manual: `python3 scripts/public_repo_check.py`.
+- Isenção legítima ganha `public-ok: <motivo>` na linha, ou um glob em `scripts/public_repo_allow.txt` — sempre com o motivo escrito.
+- Regra em prosa não pegou: 368 ocorrências do nome do dono entraram enquanto isto era só um parágrafo.
+- O relatório diz só `arquivo:linha:coluna` e a regra (nunca o trecho).
+- Sem `scripts/public_repo_terms` os termos NÃO rodam: o gate diz isso na saída padrão, e com `CI` definido reprova (exit 3) salvo `--so-estruturais` — o que o CI público passa, porque a lista nunca sobe.
+- `git` falho, arquivo ilegível ou arquivo de termos com UTF-8 inválido dá exit 2, nunca OK.
+- Arquivo de termos vazio, sem seção válida ou com linha de termo fora de seção conta como termos ausentes (exit 3 em CI).
+- O release-gate rotula os três códigos (1 dado pessoal · 2 não mediu · 3 termos sob CI) e lista termos ausentes como NÃO MEDIDO.
+- Arquivo não-UTF-8 é varrido (UTF-16 com BOM; o resto como latin-1) e contado.
+- `--staged` lê o índice.
 
 <!-- project-doc:v2:end -->

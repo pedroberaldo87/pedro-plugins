@@ -154,6 +154,17 @@ def _registros_de_hook():
     return json.loads(saida)["entries"]
 
 
+def _vendoring():
+    """(cópias, pastas de destino) no mapa SPECS de scripts/sync-shared.sh."""
+    with open(os.path.join(ROOT, "scripts", "sync-shared.sh"), encoding="utf-8") as f:
+        texto = f.read()
+    bloco = texto[texto.index("\nSPECS=(") + 1:]
+    bloco = bloco[:bloco.index("\n)")]
+    pares = [linha.strip().strip('"').split("::") for linha in bloco.splitlines()
+             if "::" in linha and not linha.strip().startswith("#")]
+    return len(pares), len({destino for destino, _ in pares})
+
+
 # ── as afirmações do README, cada uma ancorada no seu padrão ──────────────────
 #
 # A âncora é o TEXTO ao redor, nunca o número da linha: linha se desloca a cada
@@ -181,9 +192,12 @@ AFIRMACOES = [
     {
         "id": "liga-desliga",
         "onde": "resultado do /bootstrap:setup",
-        "padrao": r"\*\*(\d+) plugins ligados \+ (\d+) desligados? de fábrica\*\*",
-        "padrao_en": r"\*\*(\d+) plugins enabled \+ (\d+) disabled by default\*\*",
-        "real": _manifest_liga_desliga,
+        # Sem número na frase: o par sai do comando publicado ao lado dela (quem
+        # confere que ele imprime o par real é test_readme_counts_check.py). Aqui só
+        # se exige a frase e que o manifest seja legível.
+        "padrao": r"\*\*todos os plugins do manifest ligados, menos os desligados de fábrica\*\*",
+        "padrao_en": r"\*\*every plugin in the manifest enabled, except the ones disabled by default\*\*",
+        "real": lambda: _manifest_liga_desliga() and (),
         "conserto": "a receita é plugins/bootstrap/config/manifest.json (campo enabled)",
     },
     {
@@ -220,6 +234,16 @@ AFIRMACOES = [
         "real": lambda: (_registros_de_hook(),),
         "conserto": "conte com: python3 scripts/hook_contract.py",
     },
+    {
+        "id": "vendoring",
+        "onde": "seção do código compartilhado (_shared/)",
+        "padrao": r"(\d+) cópias em (\d+) pastas de destino",
+        "padrao_en": r"(\d+) copies in (\d+) destination folders",
+        "real": _vendoring,
+        "conserto": "conte com: sed -n '/^SPECS=(/,/^)/p' scripts/sync-shared.sh"
+                    " | grep -v '^ *#' | grep '::' | sed 's/::.*//' | sort | uniq -c | wc -l"
+                    " (pastas) e o mesmo sem o sort/uniq (cópias)",
+    },
 ]
 
 
@@ -239,6 +263,46 @@ NOMES_DESLIGADOS = [
         "padrao_en": r"disabled by default\*\* in the `bootstrap` recipe[^:]*:(.*?)Enable:",
     },
 ]
+
+
+# A tabela de 'Hooks automáticos': cada linha é `plugin` | Eventos | Papel. O grupo 2 é a
+# célula Eventos ('SessionStart · PreToolUse×5 · ...'); sem '×N' o evento conta 1.
+TABELA_HOOKS = r"^\| `([a-z0-9-]+)` \| ([A-Z][A-Za-z]+(?:×\d+)?(?: · [A-Z][A-Za-z]+(?:×\d+)?)*) \|"
+
+
+def _eventos_de_hook(plugin):
+    """{evento: nº de comandos} no hooks/hooks.json do plugin."""
+    with open(os.path.join(ROOT, "plugins", plugin, "hooks", "hooks.json"),
+              encoding="utf-8") as f:
+        d = json.load(f)
+    return {ev: sum(len(x.get("hooks", [])) for x in lst)
+            for ev, lst in d.get("hooks", d).items()}
+
+
+def _confere_tabela_de_hooks(texto, achados, nao_medidas, arquivo=None):
+    """AUD-K99: o '×N' de cada linha da tabela de hooks bate com o hooks.json do plugin."""
+    for m in re.finditer(TABELA_HOOKS, texto, re.MULTILINE):
+        try:
+            reais = _eventos_de_hook(m.group(1))
+        except Exception as e:                      # infra quebrada não derruba commit
+            nao_medidas.append("hooks-tabela %s — não medido (%s)" % (m.group(1), e))
+            continue
+        afirmados = {}
+        for ev in m.group(2).split(" · "):
+            nome, _, n = ev.partition("×")
+            afirmados[nome] = int(n or 1)
+        if afirmados != reais:
+            achados.append({
+                "id": _id({"id": "hooks-tabela"}, arquivo),
+                "onde": "tabela de 'Hooks automáticos'",
+                "linha": texto[:m.start()].count("\n") + 1,
+                "afirmado": m.group(2),
+                "real": " · ".join(ev if n == 1 else "%s×%d" % (ev, n)
+                                   for ev, n in reais.items()),
+                "msg": "a linha de `%s` diz %s, o hooks.json registra %s"
+                       % (m.group(1), afirmados, reais),
+                "conserto": "conte em plugins/%s/hooks/hooks.json" % m.group(1),
+            })
 
 
 def _padrao(af, lang):
@@ -347,6 +411,7 @@ def confere():
         _confere_plugins_citados(texto, achados, caminho)
         _confere_numeros(texto, achados, nao_medidas, lang, caminho)
         _confere_nomes(texto, achados, nao_medidas, lang, caminho)
+        _confere_tabela_de_hooks(texto, achados, nao_medidas, caminho)
 
     return achados, nao_medidas
 

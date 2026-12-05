@@ -1,12 +1,12 @@
 ---
 generated: 2026-08-14
-reviewed: 2026-08-14
+reviewed: 2026-12-05
 project: pedro-plugins
 authored-by: ex-post-rascunho
 status: approved
-approved: 2026-08-16
+approved: 2026-12-05
 scope: []
-approved-sig: 1695528293
+approved-sig: 532985429
 ---
 
 # Arquitetura pretendida
@@ -47,7 +47,7 @@ approved-sig: 1695528293
 - **`~/.claude/visual-state/`** — estado das páginas e lições de clareza · **escreve:** daemon do visual e o construtor · **lê:** o agente quando o dono diz "ok"
 - **`<projeto>/.claude/plans/`** — os planos ticáveis, um arquivo por plano · **escreve:** plan_state.py · **lê:** hooks de sessão, sprint, qa-loop
 - **`<projeto>/.claude/docs/`** — a régua (lei + acordo) e o mapa minerado · **escreve:** /start (autoral) e /doc (minerado) · **lê:** doc-load e todo revisor · **um só documento vigente por assunto**; o texto substituído vai para o irmão `<nome>.historico.md` com data, contexto e a decisão que o mudou
-- **`<projeto>/.claude/archify/`** — os diagramas, camada visual da doc · **escreve:** archify pelo doc curado (nunca pelo código cru) · **lê:** o humano e o agente
+- **`<projeto>/docs/fluxos/`** — os diagramas, camada visual da doc, versionados junto com ela (`.claude/archify/` fica só para desenho avulso de sessão) · **escreve:** archify pelo doc curado (nunca pelo código cru) · **lê:** o humano e o agente
 - **`<projeto>/.claude/ata/`** — as atas de sessão, com os blocos de direcionamento do dono · **escreve:** o hook de ata · **lê:** o ex-post e quem minera a voz do dono
 - **`<projeto>/.claude/.project-doc/`** — o journal de achados e o ledger da doc minerada · **escreve:** /doc · **lê:** /doc-touch e o ex-post
 - **`<projeto>/graphify-out/`** — o grafo de conhecimento do código · **escreve:** graphify · **lê:** quem analisa arquitetura

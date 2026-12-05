@@ -56,23 +56,23 @@ passo 2**, não uma varredura nova — o escopo inverso já fez o trabalho:
 
 | Doc re-projetado | Diagrama a re-renderizar |
 |---|---|
-| `architecture.md` | `organismo.html` — na mesma casa canônica VERSIONADA dos fluxos (`.claude/docs/fluxos/`): arquitetura é doc pela mesma razão que fluxo é, e diagrama que nasce em pasta de sessão morre no `/clear` sem ninguém notar |
-| `runtime.md` | os `fluxo-<slug>.html` dos fluxos cujos títulos o diff tocou — re-renderizados em **`.claude/docs/fluxos/`**, a casa canônica VERSIONADA (decisão do dono em 2026-08-13): fluxo é doc, entra no commit de conteúdo do passo 5, nunca em pasta de sessão |
-| doc de um aplicativo/módulo (monorepo) | `app-<nome>.html` daquele aplicativo — **mesma casa versionada** (`.claude/docs/fluxos/`): desenho de módulo defasa igual ao texto dele, e um destino só evita que o mesmo tipo de artefato viva em duas pastas. **Se o módulo ganha diagrama próprio quem diz é o programa**, nunca prosa: `python3 "<pasta desta skill>/grao-de-modulo.py" "$PWD"` (cópia vendorada ao lado deste SKILL.md) devolve `diagrama_por_modulo` — classes A/B/C sim, D/E só o organismo (decisão do dono, 2026-08-19) |
+| `architecture.md` | `organismo.html` — na mesma casa canônica VERSIONADA dos fluxos (a pasta `fluxos/` dentro da casa da doc): arquitetura é doc pela mesma razão que fluxo é, e diagrama que nasce em pasta de sessão morre no `/clear` sem ninguém notar |
+| `runtime.md` | os `fluxo-<slug>.html` dos fluxos cujos títulos o diff tocou — re-renderizados na **pasta `fluxos/` dentro da casa da doc**, a casa canônica VERSIONADA (decisão do dono em 2026-08-13): fluxo é doc, entra no commit de conteúdo do passo 5, nunca em pasta de sessão |
+| doc de um aplicativo/módulo (monorepo) | `app-<nome>.html` daquele aplicativo — **mesma casa versionada** (a pasta `fluxos/` dentro da casa da doc): desenho de módulo defasa igual ao texto dele, e um destino só evita que o mesmo tipo de artefato viva em duas pastas. **Se o módulo ganha diagrama próprio quem diz é o programa**, nunca prosa: `python3 "<pasta desta skill>/grao-de-modulo.py" "$PWD"` (cópia vendorada ao lado deste SKILL.md) devolve `diagrama_por_modulo` — classes A/B/C sim, D/E só o organismo (decisão do dono, 2026-08-19) |
 
 Para cada um, o ciclo da skill `archify` (invoque-a com a Skill tool — as camadas, os nomes
 estáveis e o destino estão lá; não os redigite aqui):
 
 ```bash
-# Arquitetura e fluxo dividem a MESMA casa canônica e versionada — o resolve-dir
-# aceita subdir com barra:
-FLUXOS_DIR=$(bash <plugin archify>/skills/archify/resolve-dir.sh "$PWD" docs/fluxos)
+# Arquitetura e fluxo dividem a MESMA casa canônica e versionada — a pasta fluxos
+# dentro da casa da doc, perguntada ao resolvedor único (mesma receita do archify):
+FLUXOS_DIR=$(. "<plugin archify>/skills/archify/lib-casa-da-doc.sh" && casa_da_doc "$(git rev-parse --show-toplevel)" fluxos)
 node <plugin archify>/skills/archify/bin/archify.mjs render architecture <entrada>.json "$FLUXOS_DIR/organismo.html"
 node <plugin archify>/skills/archify/bin/archify.mjs render workflow <entrada>.json "$FLUXOS_DIR/fluxo-<slug>.html"
 node <plugin archify>/skills/archify/bin/archify.mjs render architecture <entrada>.json "$FLUXOS_DIR/app-<nome>.html"
 ```
 
-⚠️ O HTML que nasce em `.claude/docs/fluxos/` é **rastreado no git** — vale a régua do repo
+⚠️ O HTML que nasce na pasta `fluxos/` da casa da doc é **rastreado no git** — vale a régua do repo
 público: sem caminho absoluto de máquina dentro dele (a checagem H do release-gate reprova).
 
 **O JSON de entrada é derivado do doc que acabou de ser re-projetado**, não do código cru: o
@@ -104,18 +104,23 @@ Report curto primeiro: docs tocados (com o quê) · `seam_review` (costuras toca
 
 ```bash
 PC="$(bash "${CLAUDE_PLUGIN_ROOT}/lib/resolve-plugin.sh" project-skills lib/pattern_check.py)"
+# a casa da doc (docs/ ou .claude/docs/), perguntada ao mesmo resolvedor do passo 2b
+DOC_DIR=$(. "$(dirname "$PC")/../hooks/lib-casa-da-doc.sh" && casa_da_doc "$(git rev-parse --show-toplevel)")
+FLUXOS_DIR="$DOC_DIR/fluxos"
 
 # 1º commit — o CONTEÚDO (código, se houver, + os docs re-projetados + journal + grafo)
-git add <arquivos tocados> .claude/docs/<tocados> .claude/docs/fluxos/<re-renderizados> .claude/.project-doc/findings.jsonl graphify-out/
+git add <arquivos tocados> "$DOC_DIR/<tocados>" "$FLUXOS_DIR/<re-renderizados>" .claude/.project-doc/findings.jsonl graphify-out/
 git commit -m "..."          # nunca `git add -A`
 
 # 2º commit — o CARIMBO, apontando pro commit que acabou de nascer
-python3 $PC --project-root . --restamp .claude/docs/<tocados>
-git add .claude/docs/<tocados> && git commit -m "docs: re-stamp pro commit do conteúdo"
+python3 $PC --project-root . --restamp "$DOC_DIR/<tocados>"
+git add "$DOC_DIR/<tocados>" && git commit -m "docs: re-stamp pro commit do conteúdo"
 
 # confira: os dois medidores têm que concordar em `fresh`
 python3 $PC --project-root . --project-staleness .
 ```
+
+No lugar de `<arquivos tocados>` vai o código que esta rodada mexeu (nada, se não mexeu); `<tocados>` são os nomes dos docs re-projetados no passo 2 (ex.: `architecture.md`); `<re-renderizados>` são os HTML que o passo 2b escreveu (ex.: `organismo.html`). Um caminho que não existe faz o `git add` recusar o comando inteiro — por isso nenhum deles é cravado em `.claude/docs/`.
 
 O `--restamp` faz o que antes era receita de `sed` pra lembrar: `generated:` = hoje, `generated-commit:` = HEAD, `doc-sig:` recomputada **do corpo final** e **preservando a gen do doc-set** (lida do marker do `CLAUDE.md`, não o `CURRENT_GEN` do código — o `--sig` cru bumpa a gen e viola o invariante "Gen NÃO bumpa"). Ele **pula** doc autoral (`authored-by: human`) e arquivo sem frontmatter — a única exceção é `--restamp <doc> --revisado-pelo-dono`, depois que o dono revisou e confirmou o texto: carimba só o cabeçalho do autoral (`generated-commit` = HEAD, `reviewed` = hoje), nunca o corpo, e recusa doc aprovado cujo corpo mudou depois do de acordo —, e **falha sem escrever nada** se não resolver o HEAD — carimbo pela metade é pior que carimbo velho. Passe **só os docs que você re-projetou**: carimbar doc que ninguém tocou escreveria `generated: hoje` sobre trabalho que não aconteceu.
 

@@ -40,16 +40,13 @@ hj_leitor >/dev/null 2>&1 || { hj_avisa "pretooluse-doc-guard"; exit 0; }
 INPUT=$(cat 2>/dev/null)
 TOOL=$(hj_campo "$INPUT" tool_name)
 SESSION=$(hj_campo_ou "$INPUT" session_id "")
-# payload sem sessão: liberado — o sentinela "unknown" seria compartilhado entre sessões (o defeito do context-guard v1.1)
-[ -n "$SESSION" ] || exit 0
+[ -n "$SESSION" ] || exit 0   # payload sem sessão: liberado — o sentinela "unknown" seria compartilhado entre sessões (o defeito do context-guard v1.1)
 CWD=$(hj_campo "$INPUT" cwd)
 [ -z "$CWD" ] && CWD="$PWD"
-# \ -> / (issue #7): a leitura da doc faz a mesma troca no caminho que leu; as duas
-# pontas só calculam a mesma chave se hashearem a mesma grafia.
+# \ -> / (issue #7): a leitura da doc faz a mesma troca no caminho que leu; as duas pontas só calculam a mesma chave se hashearem a mesma grafia.
 CWD=$(printf '%s' "$CWD" | tr '\\' /)
 
-# Candidate dirs this search/exploration might touch (CWD always in play).
-CANDS="$CWD"
+CANDS="$CWD"   # Candidate dirs this search/exploration might touch (CWD always in play).
 case "$TOOL" in
   Grep|Glob)
     P=$(hj_campo "$INPUT" tool_input.path | tr '\\' /)
@@ -76,7 +73,9 @@ $P"
     case "$CMD" in
       cd[[:space:]]*)
         D=$(printf '%s' "$CMD" | sed -E 's/^cd[[:space:]]+//; s/[;&|[:space:]].*//; s/^["'\'']//; s/["'\'']$//')
-        case "$D" in "~"|"~/"*) D="$HOME${D#\~}" ;; /*|[A-Za-z]:[/\\]*) : ;; *) D="$CWD/$D" ;; esac
+        # \ -> / (issue #7), como no cwd; só C:\ e C:/ contam como drive (/c/… fica fora, igual a find_doc_up)
+        D=$(printf '%s' "$D" | tr '\\' /)
+        case "$D" in "~"|"~/"*) D="$HOME${D#\~}" ;; /*|[A-Za-z]:/*) : ;; *) D="$CWD/$D" ;; esac
         [ -d "$D" ] && { CWD="$D"; CANDS="$D"; }
         ;;
     esac
@@ -86,7 +85,8 @@ $P"
     set -f
     for tok in $CMD; do
       case "$tok" in -*) continue ;; esac
-      cand="$tok"; case "$cand" in /*|[A-Za-z]:[/\\]*) : ;; *) cand="$CWD/$tok" ;; esac
+      # \ -> / por expansão do bash, SEM subshell: um fork por token estoura o timeout do hook
+      cand=${tok//\\//}; case "$cand" in /*|[A-Za-z]:/*) : ;; *) cand="$CWD/$cand" ;; esac
       [ -e "$cand" ] && CANDS="$CANDS
 $cand"
     done
@@ -121,7 +121,10 @@ find_doc_up() {
     # a pasta pessoal e a de configuração nunca contam como projeto.
     case "$d" in "$HOME"|"${CLAUDE_CONFIG_DIR:-$HOME/.claude}") return 1 ;; esac
     { [ -f "$d/CLAUDE.md" ] || [ -f "$d/.claude/CLAUDE.md" ]; } && { printf '%s' "$d"; return 0; }
-    up=$(dirname "$d"); [ "$up" = "$d" ] && break   # ponto fixo: "C:/" ou "." — sem isto, laço eterno no Windows
+    # raiz do drive: o dirname de "C:" é "." (a pasta do PROCESSO) — subir dali acharia
+    # o projeto de quem roda o hook, com chave de sentinel que nunca casa
+    case "$d" in [A-Za-z]:|[A-Za-z]:/) break ;; esac
+    up=$(dirname "$d"); [ "$up" = "$d" ] && break   # ponto fixo: "C:/" — sem isto, laço eterno no Windows
     d=$up
   done
   return 1
@@ -159,8 +162,9 @@ APP_NAME=""
 ROOT_COVERED=0
 while IFS= read -r c; do
   [ -z "$c" ] && continue
-  # Normalize to absolute
-  case "$c" in /*) : ;; *) c="$CWD/$c" ;; esac
+  # Normalize to absolute — grafia de drive (C:\… ou C:/…) já é absoluta, como em find_doc_up
+  c=$(printf '%s' "$c" | tr '\\' /)
+  case "$c" in /*|[A-Za-z]:/*) : ;; *) c="$CWD/$c" ;; esac
   # Candidate covers the monorepo ROOT (grep -r foo . / find . com cwd na raiz)
   case "$c" in "$PROJ"|"$PROJ/.") ROOT_COVERED=1 ;; esac
   # Check if candidate is under $PROJ/apps/<something>/

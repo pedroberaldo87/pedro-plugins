@@ -194,6 +194,9 @@ SPECS=(
   # plugin no cache do harness, e as duas linguagens andam juntas.
   "plugins/project-skills/lib::casa_da_doc.py"
   "plugins/project-skills/hooks::lib-casa-da-doc.sh"
+  # O archify grava a documentação viva (organismo/app-/fluxo-) em <casa>/fluxos:
+  # a skill pergunta a casa a este resolvedor, nunca ao resolve-dir.sh.
+  "plugins/archify/skills/archify::lib-casa-da-doc.sh"
   # O green-cache do qa-loop mora em lib/, não em hooks/ — a cópia acompanha ele.
   # O aviso de dependência ausente: UMA cópia só, no bootstrap. Os outros doze
   # plugins que avisam acham esta pelo NOME do plugin (resolve-plugin.sh), em vez

@@ -5,3 +5,8 @@
 # Fixtures do redator de segredos: as chaves de exemplo SÃO o material de teste,
 # e são exemplos publicados (AWS docs) ou sequências óbvias, nunca credencial real.
 plugins/project-skills/lib/test_journal.py
+
+# Licença da raiz: a linha de copyright nomeia o titular, que é público por definição
+# (mesmo motivo do `public-ok` na seção License do README). Só o LICENSE da raiz —
+# o glob é literal e não casa LICENSE de plugin nem LICENSE.md.
+LICENSE

@@ -152,6 +152,148 @@ def test_os_dois_readme_existem_e_o_cobrador_os_le():
     assert achados == [] and nao_medidas == [], (achados, nao_medidas)
 
 
+# ── a linha de rede do "não faz" tem que nomear quem fala com a rede no arranque ──
+#
+# O README dizia que nada sai da máquina por conta própria além de `sec` e `vision`,
+# enquanto o hook de SessionStart do `bootstrap` roda `git fetch` (e `pull`/`push`
+# no clone-fonte) sozinho. Quem instala lia uma promessa falsa na página pública.
+# A régua deriva do repositório: todo plugin cujo script de SessionStart chama
+# `git fetch|pull|push` tem que aparecer, entre crases, na linha de rede dos dois README.
+
+import json as _json  # noqa: E402
+import re as _re  # noqa: E402
+
+_GIT_REDE = _re.compile(r"^[^#]*\bgit\b[^#\n]*\b(fetch|pull|push)\b", _re.M)
+_LINHA_REDE = {
+    rcc.README_EN: "anywhere on its own",
+    rcc.README: "para lugar nenhum por conta própria",
+}
+
+
+def _plugins_que_falam_com_a_rede_no_arranque():
+    raiz = os.path.join(rcc.ROOT, "plugins")
+    achados = set()
+    for nome in sorted(os.listdir(raiz)):
+        hj = os.path.join(raiz, nome, "hooks", "hooks.json")
+        if not os.path.isfile(hj):
+            continue
+        with open(hj, encoding="utf-8") as f:
+            grupos = _json.load(f).get("hooks", {}).get("SessionStart", [])
+        for g in grupos:
+            for h in g.get("hooks", []):
+                for script in _re.findall(r"hooks/([\w.-]+\.sh)", h.get("command", "")):
+                    caminho = os.path.join(raiz, nome, "hooks", script)
+                    if not os.path.isfile(caminho):
+                        continue
+                    with open(caminho, encoding="utf-8") as f:
+                        if _GIT_REDE.search(f.read()):
+                            achados.add(nome)
+    return achados
+
+
+def test_linha_de_rede_do_readme_nomeia_quem_fala_com_a_rede_sozinho():
+    quem = _plugins_que_falam_com_a_rede_no_arranque()
+    assert "bootstrap" in quem, quem  # o detector enxerga o caso que motivou o teste
+    for readme, ancora in _LINHA_REDE.items():
+        with open(readme, encoding="utf-8") as f:
+            linhas = [l for l in f if ancora in l]
+        assert len(linhas) == 1, (readme, ancora, linhas)
+        faltam = sorted(n for n in quem if "`%s`" % n not in linhas[0])
+        assert not faltam, (os.path.basename(readme), faltam)
+
+
+# ── o resultado do /bootstrap:setup não crava o par ligados + desligados ──
+#
+# O README dizia "**25 plugins enabled + 1 disabled by default**": número solto que
+# envelhece a cada plugin novo. A frase fica sem dígito e traz ao lado o comando que
+# produz o par a partir do manifest do bootstrap; o comando publicado tem que rodar e
+# imprimir o par real.
+
+import subprocess as _sp  # noqa: E402
+
+_ANCORA_SETUP = {
+    rcc.README_EN: "Expected result on a blank machine:",
+    rcc.README: "Resultado esperado numa máquina zerada:",
+}
+
+
+def test_resultado_do_setup_sem_contagem_cravada_e_com_o_comando_que_a_produz():
+    ligados, desligados = rcc._manifest_liga_desliga()
+    for readme, ancora in _ANCORA_SETUP.items():
+        with open(readme, encoding="utf-8") as f:
+            texto = f.read()
+        i = texto.find(ancora)
+        assert i >= 0, (readme, ancora)
+        frase = texto[i:texto.find("**", texto.find("**", i) + 2) + 2]
+        assert not _re.search(r"\d", frase), (os.path.basename(readme), frase)
+        bloco = texto[i:texto.find("\n\n", i)]
+        cmd = _re.search(r'`(python3 -c "[^`]*manifest\.json[^`]*")`', bloco)
+        assert cmd, (os.path.basename(readme), bloco)
+        saida = _sp.run(cmd.group(1), shell=True, cwd=rcc.ROOT, capture_output=True,
+                        text=True, start_new_session=True)
+        assert saida.returncode == 0, saida.stderr
+        assert saida.stdout.split() == [str(ligados), "+", str(desligados)], saida.stdout
+
+
+# ── a linha de rede também nomeia quem baixa ou carrega da rede ao ser usado ──
+#
+# Além do arranque, dois plugins falam com a rede quando você os usa: o `fallow`
+# roda `npx --yes fallow@<versão>` (baixa do registro do npm) e o deck do `slides`
+# carrega ícone e fonte de CDN ao abrir. A lista é enumerada, cada entrada com a
+# prova no código: se a prova sumir do código, o plugin deixa de ser exigido.
+
+_REDE_NO_USO = {
+    "fallow": ("plugins/fallow/lib/fallow_cmd.py", r'\["npx"'),
+    "slides": ("plugins/slides/skills/slides/assets/template.html", r'href="https://'),
+}
+
+
+def _plugins_que_falam_com_a_rede_no_uso():
+    achados = set()
+    for nome, (rel, padrao) in _REDE_NO_USO.items():
+        caminho = os.path.join(rcc.ROOT, rel)
+        if os.path.isfile(caminho):
+            with open(caminho, encoding="utf-8") as f:
+                if _re.search(padrao, f.read()):
+                    achados.add(nome)
+    return achados
+
+
+def test_linha_de_rede_do_readme_nomeia_quem_baixa_ou_carrega_da_rede_ao_ser_usado():
+    quem = _plugins_que_falam_com_a_rede_no_uso()
+    assert quem == {"fallow", "slides"}, quem  # a prova ainda está no código
+    for readme, ancora in _LINHA_REDE.items():
+        with open(readme, encoding="utf-8") as f:
+            linhas = [l for l in f if ancora in l]
+        assert len(linhas) == 1, (readme, ancora, linhas)
+        faltam = sorted(n for n in quem if "`%s`" % n not in linhas[0])
+        assert not faltam, (os.path.basename(readme), faltam)
+
+
+# ── a frase do vendoring: quantas cópias e em quantas pastas ──────────────────
+#
+# Entrou porque o README afirmava "116 cópias em 46 pastas" com o mapa do
+# sync-shared.sh em 118 cópias e 47 pastas: o archify ganhou uma cópia vendorada
+# e nenhuma afirmação do gate media vendoring.
+
+def test_copias_do_vendoring_no_readme_batem_com_o_mapa_do_sync_shared():
+    copias, pastas = rcc._vendoring()
+    for lang, readme in rcc.READMES:
+        with open(readme, encoding="utf-8") as f:
+            texto = f.read()
+        achados, nao = [], []
+        rcc._confere_numeros(texto, achados, nao, lang)
+        assert not nao, nao
+        assert "vendoring" not in {a["id"] for a in achados}, (lang, achados)
+        frase = ("%d copies in %d destination folders" if lang == "en"
+                 else "%d cópias em %d pastas de destino") % (copias, pastas)
+        errada = frase.replace(str(copias), str(copias - 2), 1)
+        assert frase in texto, (lang, frase)
+        achados = []
+        rcc._confere_numeros(texto.replace(frase, errada), achados, nao, lang)
+        assert "vendoring" in {a["id"] for a in achados}, (lang, achados)
+
+
 if __name__ == "__main__":
     for nome, fn in sorted(globals().items()):
         if nome.startswith("test_"):
