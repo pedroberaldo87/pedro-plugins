@@ -1,6 +1,6 @@
 ---
 generated: 2026-08-21
-generated-commit: abc1ef3e
+generated-commit: d73095a9
 project: pedro-plugins
 authored-by: human
 status: ready
@@ -8,7 +8,7 @@ requisito: W-2
 scope:
   - plugins/*/hooks/*.sh
   - scripts/test_sem_jq.sh
-reviewed: 2026-12-04
+reviewed: 2026-12-05
 ---
 
 # Onde a falta do `jq` calava um gate
@@ -105,13 +105,13 @@ Dentro da classe B há ainda dois graus:
 
 ## Classe A — o `jq` só formata a saída (fail-open aceitável)
 
-| classe | arquivo | linha(s) | o que o `jq` faz ali |
+| classe | arquivo | onde achar | o que o `jq` faz ali |
 | --- | --- | --- | --- |
-| A | `plugins/bootstrap/hooks/session-sync.sh` | 191 | interroga `known_marketplaces.json` (arquivo de config, não o payload do evento) — o último `jq` do caminho de instalação foi trocado pelo `cfgjson.py` (Python stdlib); do `jq` resta só a menção em comentário |
-| A | `plugins/bootstrap/hooks/sessionstart-deps.sh` | 19 | só confere se o `jq` existe para avisar da falta — a mensagem sai sem ele |
-| A | `plugins/branches/hooks/sessionstart-branches.sh` | 15, 21, 34, 44 | lê `.cwd` e serializa o `additionalContext` |
-| A | `plugins/graphify-guard/hooks/sessionstart-graphify.sh` | 8, 11, 38 | lê `.cwd` e serializa o `additionalContext` |
-| A | `plugins/project-skills/hooks/sessionstart-organism.sh` | 15, 21, 26, 28, 29, 30, 31, 33, 42 | lê `.cwd`, desmonta o brief do organismo e serializa a saída |
+| A | `plugins/bootstrap/hooks/session-sync.sh` | `grep -n jq` no arquivo | interroga `known_marketplaces.json` (arquivo de config, não o payload do evento) — o último `jq` do caminho de instalação foi trocado pelo `cfgjson.py` (Python stdlib); do `jq` resta só a menção em comentário |
+| A | `plugins/bootstrap/hooks/sessionstart-deps.sh` | `grep -n jq` no arquivo | só confere se o `jq` existe para avisar da falta — a mensagem sai sem ele |
+| A | `plugins/branches/hooks/sessionstart-branches.sh` | `grep -n jq` no arquivo | lê `.cwd` e serializa o `additionalContext` |
+| A | `plugins/graphify-guard/hooks/sessionstart-graphify.sh` | `grep -n jq` no arquivo | lê `.cwd` e serializa o `additionalContext` |
+| A | `plugins/project-skills/hooks/sessionstart-organism.sh` | `grep -n jq` no arquivo | lê `.cwd`, desmonta o brief do organismo e serializa a saída |
 
 Fora do recorte das tabelas (não lê o payload do evento, e mora em `hooks/lib/`, não em
 `hooks/*.sh`), mas parente direto do `session-sync.sh`: o
@@ -125,49 +125,49 @@ decide ali é o conteúdo do arquivo de marca, não `jq` nem
 
 ## Classe B1 — lê o campo que decide BLOQUEAR (o dano máximo do issue #5)
 
-| classe | arquivo | linha(s) | campo | canal de bloqueio |
+| classe | arquivo | variável que recebe o campo | campo | canal de bloqueio |
 | --- | --- | --- | --- | --- |
-| B1 | `plugins/gauntlet/hooks/pretooluse-gauntlet.sh` | 59, 98 | `session_id` · `tool_input.prompt` | `permissionDecision:"deny"` em dois pontos — a trava do briefing sem a régua anti-cópia (linha 104, v0.5.0) e a trava dupla do juiz (linha 161) — mais `systemMessage` + `additionalContext` (`hj_msg_ctx`, linha 151) quando ele DESISTE de negar |
-| B1 | `plugins/graphify-guard/hooks/pretooluse-graphify-guard.sh` | 37, 53 | `session_id`, `tool_input.command` | `permissionDecision:"deny"` |
-| B1 | `plugins/guardrails/hooks/askq-humanize.sh` | 53 | `session_id` | `permissionDecision:"deny"` |
-| B1 | `plugins/guardrails/hooks/lint-and-typecheck.sh` | 34 | `session_id` | `exit 2` |
-| B1 | `plugins/guardrails/hooks/scope-cop.sh` | 83 | `session_id` | `permissionDecision: "deny"` |
-| B1 | `plugins/intent-guard/hooks/delivery-audit.sh` | 37 | `session_id` | `decision:"block"` |
-| B1 | `plugins/intent-guard/hooks/plan-gate.sh` | 36 | `session_id` | `exit 2` — sem registro próprio: chamado pelo portão único da família |
-| B1 | `plugins/intent-guard/hooks/task-checkpoint.sh` | 36 | `session_id` | `decision:"block"` |
-| B1 | `plugins/project-skills/hooks/pretooluse-doc-guard.sh` | 42, 57 | `session_id`, `tool_input.command` | `permissionDecision:"deny"` |
-| B1 | `plugins/project-skills/hooks/pretooluse-organism-gate.sh` | 50 | `session_id` | `permissionDecision:"deny"` |
-| B1 | `plugins/project-skills/hooks/pretooluse-plan-gate.sh` | 70 | `session_id` | `permissionDecision:"deny"` |
-| B1 | `plugins/ship/hooks/pre-deploy-test-check.sh` | 31 | `tool_input.command` | `exit 2` |
-| B1 | `plugins/project-skills/hooks/pretooluse-espera-com-guarda.sh` | 48, 54 | `session_id`, `tool_input.command` | `permissionDecision:"deny"` |
-| B1 | `plugins/project-skills/hooks/pretooluse-motor-arma.sh` | 65 | `session_id` | `permissionDecision:"deny"` |
-| B1 | `plugins/visual/hooks/pre-exitplan-visualize.sh` | 33 | `session_id` | `exit 2` — sem registro próprio: chamado pelo portão único da família |
-| B1 | `plugins/handoff/hooks/handoff-completeness-gate.sh` | 36 | `session_id` | `decision:"block"` — *(Python embutido; degrada pela env var quando o campo falta)* |
+| B1 | `plugins/gauntlet/hooks/pretooluse-gauntlet.sh` | `SESSION=`, `PROMPT=` | `session_id` · `tool_input.prompt` | `permissionDecision:"deny"` em dois pontos — a trava do briefing sem a régua anti-cópia (v0.5.0) e a trava dupla do juiz — mais `systemMessage` + `additionalContext` (`hj_msg_ctx`) quando ele DESISTE de negar |
+| B1 | `plugins/graphify-guard/hooks/pretooluse-graphify-guard.sh` | `SESSION=`, `CMD=` | `session_id`, `tool_input.command` | `permissionDecision:"deny"` |
+| B1 | `plugins/guardrails/hooks/askq-humanize.sh` | `SESSION_ID=` | `session_id` | `permissionDecision:"deny"` |
+| B1 | `plugins/guardrails/hooks/lint-and-typecheck.sh` | `SESSION_ID=` | `session_id` | `exit 2` |
+| B1 | `plugins/guardrails/hooks/scope-cop.sh` | `SCOPE_SID=` | `session_id` | `permissionDecision: "deny"` |
+| B1 | `plugins/intent-guard/hooks/delivery-audit.sh` | `SID=` | `session_id` | `decision:"block"` |
+| B1 | `plugins/intent-guard/hooks/plan-gate.sh` | `SID=` | `session_id` | `exit 2` — sem registro próprio: chamado pelo portão único da família |
+| B1 | `plugins/intent-guard/hooks/task-checkpoint.sh` | `SID=` | `session_id` | `decision:"block"` |
+| B1 | `plugins/project-skills/hooks/pretooluse-doc-guard.sh` | `SESSION=`, `CMD=` | `session_id`, `tool_input.command` | `permissionDecision:"deny"` |
+| B1 | `plugins/project-skills/hooks/pretooluse-organism-gate.sh` | `SESSION=` | `session_id` | `permissionDecision:"deny"` |
+| B1 | `plugins/project-skills/hooks/pretooluse-plan-gate.sh` | `SESSION=` | `session_id` | `permissionDecision:"deny"` |
+| B1 | `plugins/ship/hooks/pre-deploy-test-check.sh` | `COMMAND=` | `tool_input.command` | `exit 2` |
+| B1 | `plugins/project-skills/hooks/pretooluse-espera-com-guarda.sh` | `SESSION=`, `CMD=` | `session_id`, `tool_input.command` | `permissionDecision:"deny"` |
+| B1 | `plugins/project-skills/hooks/pretooluse-motor-arma.sh` | `SESSION=` | `session_id` | `permissionDecision:"deny"` |
+| B1 | `plugins/visual/hooks/pre-exitplan-visualize.sh` | `SESSION_ID=` | `session_id` | `exit 2` — sem registro próprio: chamado pelo portão único da família |
+| B1 | `plugins/handoff/hooks/handoff-completeness-gate.sh` | `session_id =` (Python embutido) | `session_id` | `decision:"block"` — *(Python embutido; degrada pela env var quando o campo falta)* |
 
 ## Classe B2 — lê o campo que decide REGISTRAR (o dano diferido do issue #5)
 
-| classe | arquivo | linha(s) | campo | o que se perde sem `jq` |
+| classe | arquivo | variável que recebe o campo | campo | o que se perde sem `jq` |
 | --- | --- | --- | --- | --- |
-| B2 | `plugins/gauntlet/hooks/sessionstart-lembra-missao.sh` | 36 | `session_id` | a missão aberta no disco não é lembrada no arranque, e o sinal expira calado em 12h |
-| B2 | `plugins/bootstrap/hooks/post-plugin-command.sh` | 60 | `tool_input.command` | mutação de plugin não é detectada; o snapshot/commit nunca roda |
-| B2 | `plugins/branches/hooks/posttooluse-push-branch.sh` | 32, 43 | `tool_input.command`, `session_id` | push não é notado; o aviso de branch some |
-| B2 | `plugins/context-guard/hooks/context-guard.sh` | 34 | `session_id` | o guard de contexto não abre |
-| B2 | `plugins/context-guard/hooks/context-guard-reset.sh` | 19 | `session_id` | o sentinel da sessão nunca é limpo |
-| B2 | `plugins/context-guard/hooks/context-guard-writer.sh` | 26 | `session_id` | o `%` de contexto nunca é gravado — e o guard depende desse arquivo |
-| B2 | `plugins/intent-guard/hooks/mark-work.sh` | 27 | `session_id` | o trabalho da sessão não é marcado; `delivery-audit` fica sem base |
-| B2 | `plugins/lixeiro/hooks/posttooluse-anota.sh` | 35, 38 | `tool_input.command`, `session_id` | artefato criado não é anotado |
-| B2 | `plugins/lixeiro/hooks/sessionend-colhe.sh` | 32 | `session_id` | a colheita de fim de sessão não acontece |
-| B2 | `plugins/lixeiro/hooks/sessionstart-orfaos.sh` | 33 | `session_id` | órfãos de sessões passadas não são cobrados |
-| B2 | `plugins/lixeiro/hooks/stop-colhe-turno.sh` | 40, 41 | `stop_hook_active`, `session_id` | sem o `stop_hook_active` não há nem guarda de reentrância nem colheita |
-| B2 | `plugins/project-skills/hooks/posttooluse-doc-read.sh` | 25 | `session_id` | a leitura de doc não é registrada; o `doc-guard` segue cobrando |
-| B2 | `plugins/project-skills/hooks/sessionstart-doc.sh` | 34 | `session_id` | o briefing de doc não abre a sessão |
-| B2 | `plugins/project-skills/hooks/posttooluse-andamento.sh` | 50, 75 | `session_id`, `tool_input.command` | a linha de andamento do motor nunca sai na barra |
-| B2 | `plugins/project-skills/hooks/stop-doc-touch.sh` | 23, 27 | `session_id`, `stop_hook_active` | a cobrança de doc defasada não sai |
-| B2 | `plugins/project-skills/hooks/userpromptsubmit-plan-escape.sh` | 47 | `session_id` | a escapatória do gate de plano não é registrada |
-| B2 | `plugins/project-skills/hooks/sessionstart-plan.sh` | 29 | `session_id` | o plano aberto não ressuscita depois do `/clear` |
-| B2 | `plugins/intent-guard/hooks/capture-prompt.sh` | 34, 36 | `prompt`, `session_id` | o pedido não entra no caderno; o `delivery-audit` fica sem base — *(Python embutido)* |
-| B2 | `plugins/handoff/hooks/sessionstart-ata.sh` | 25, 26 | `session_id`, `transcript_path` | o sentinel do transcript não é gravado; o `/handoff --auto` perde a descoberta — *(Python embutido)* |
-| B2 | `plugins/project-skills/hooks/stop-plan-status.sh` | 39, 42 | `stop_hook_active`, `session_id` | o status do plano não é cobrado no fim do turno |
+| B2 | `plugins/gauntlet/hooks/sessionstart-lembra-missao.sh` | `SESSION=` | `session_id` | a missão aberta no disco não é lembrada no arranque, e o sinal expira calado em 12h |
+| B2 | `plugins/bootstrap/hooks/post-plugin-command.sh` | `COMMAND=` | `tool_input.command` | mutação de plugin não é detectada; o snapshot/commit nunca roda |
+| B2 | `plugins/branches/hooks/posttooluse-push-branch.sh` | `CMD=`, `SESSION=` | `tool_input.command`, `session_id` | push não é notado; o aviso de branch some |
+| B2 | `plugins/context-guard/hooks/context-guard.sh` | `SESSION_ID=` | `session_id` | o guard de contexto não abre |
+| B2 | `plugins/context-guard/hooks/context-guard-reset.sh` | `SESSION_ID=` | `session_id` | o sentinel da sessão nunca é limpo |
+| B2 | `plugins/context-guard/hooks/context-guard-writer.sh` | `SID=` | `session_id` | o `%` de contexto nunca é gravado — e o guard depende desse arquivo |
+| B2 | `plugins/intent-guard/hooks/mark-work.sh` | `SID=` | `session_id` | o trabalho da sessão não é marcado; `delivery-audit` fica sem base |
+| B2 | `plugins/lixeiro/hooks/posttooluse-anota.sh` | `CMD=`, `SID=` | `tool_input.command`, `session_id` | artefato criado não é anotado |
+| B2 | `plugins/lixeiro/hooks/sessionend-colhe.sh` | `SID=` | `session_id` | a colheita de fim de sessão não acontece |
+| B2 | `plugins/lixeiro/hooks/sessionstart-orfaos.sh` | `SID=` | `session_id` | órfãos de sessões passadas não são cobrados |
+| B2 | `plugins/lixeiro/hooks/stop-colhe-turno.sh` | teste em linha (sem variável), `SID=` | `stop_hook_active`, `session_id` | sem o `stop_hook_active` não há nem guarda de reentrância nem colheita |
+| B2 | `plugins/project-skills/hooks/posttooluse-doc-read.sh` | `SESSION=` | `session_id` | a leitura de doc não é registrada; o `doc-guard` segue cobrando |
+| B2 | `plugins/project-skills/hooks/sessionstart-doc.sh` | `SID=` | `session_id` | o briefing de doc não abre a sessão |
+| B2 | `plugins/project-skills/hooks/posttooluse-andamento.sh` | `SESSION=`, teste em linha (sem variável) | `session_id`, `tool_input.command` | a linha de andamento do motor nunca sai na barra |
+| B2 | `plugins/project-skills/hooks/stop-doc-touch.sh` | `SESSION=`, `ACTIVE=` | `session_id`, `stop_hook_active` | a cobrança de doc defasada não sai |
+| B2 | `plugins/project-skills/hooks/userpromptsubmit-plan-escape.sh` | `SESSION=` | `session_id` | a escapatória do gate de plano não é registrada |
+| B2 | `plugins/project-skills/hooks/sessionstart-plan.sh` | `SESSION=` | `session_id` | o plano aberto não ressuscita depois do `/clear` |
+| B2 | `plugins/intent-guard/hooks/capture-prompt.sh` | `prompt =` (Python embutido), `sid =` (Python embutido) | `prompt`, `session_id` | o pedido não entra no caderno; o `delivery-audit` fica sem base — *(Python embutido)* |
+| B2 | `plugins/handoff/hooks/sessionstart-ata.sh` | chave `session_id` (Python embutido), chave `transcript_path` (Python embutido) | `session_id`, `transcript_path` | o sentinel do transcript não é gravado; o `/handoff --auto` perde a descoberta — *(Python embutido)* |
+| B2 | `plugins/project-skills/hooks/stop-plan-status.sh` | `ACTIVE=`, `SESSION=` | `stop_hook_active`, `session_id` | o status do plano não é cobrado no fim do turno |
 
 ---
 

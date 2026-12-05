@@ -70,21 +70,29 @@ Sem banco, sem ORM, sem migrations, sem `docker-compose`. Todo depósito é arqu
 - **(C) no repo, mas gitignorado** — mora na árvore de trabalho, parece protegido, está fora do índice. Zero backup.
 - **(D) o destino do segredo** — fora do repo; só existe se o usuário escolher `arquivo-local`. Ver §(D).
 
-⚠️ **O repositório foi recriado hoje como história nova de UM commit órfão.** Isso mudou o que a região (A) protege, e mudou de um jeito que não aparece no `git status`: [confirmado]
+⚠️ **O repositório foi recriado em 2026-07-31 como história nova de UM commit órfão, e reescrito de novo depois.** Isso mudou o que a região (A) protege, e mudou de um jeito que não aparece no `git status`.
+
+Retrato histórico de 2026-07-31, mantido só como registro (o sha dele não resolve mais neste clone — `git cat-file -e 2587006` falha):
 
 ```bash
-git rev-parse HEAD                              # 2587006652a46b1c53272ccf53f117be8d6c634f
-git ls-files | wc -l                            # 252
-git ls-files -i -c --exclude-standard | wc -l   # 0   (nada rastreado E ignorado)
-git ls-remote origin
-#   2587006652a46b1c53272ccf53f117be8d6c634f	HEAD
-#   2587006652a46b1c53272ccf53f117be8d6c634f	refs/heads/main
+git rev-parse HEAD                              # 2587006652a46b1c53272ccf53f117be8d6c634f  (histórico, não resolve mais)
+git ls-files | wc -l                            # 252  (histórico)
+git ls-remote origin                            # só HEAD e refs/heads/main, nenhuma tag  (histórico)
+```
+
+A medição de hoje sai dos mesmos comandos, rodados agora — o número não fica escrito aqui porque muda a cada commit:
+
+```bash
+git rev-list --max-parents=0 HEAD               # a raiz da história de hoje
+git ls-files | wc -l                            # arquivos rastreados hoje
+git ls-files -i -c --exclude-standard | wc -l   # rastreado E ignorado (era 0, continua sendo a régua)
+git ls-remote --tags origin                     # tags no remote
 ```
 
 Duas consequências que valem para tudo abaixo:
 
-- **`git log` não é mais fonte de história.** Qualquer medida do tipo "N commits neste arquivo" devolve 1 — a história antiga não é ancestral desta.
-- **O remote tem exatamente duas refs e nenhuma tag.** Tudo que era protegido por tag (A5b) hoje existe só neste clone. [confirmado — a saída acima é a resposta inteira do `ls-remote`]
+- **`git log` não alcança a história anterior à recriação.** Qualquer medida do tipo "N commits neste arquivo" para no commit-raiz — a história antiga não é ancestral desta.
+- **Tag antiga não está no remote.** O que era protegido por tag (A5b) existe só no clone que ainda guarda os objetos; quem decide se isso mudou é `git ls-remote --tags origin`. [confirmado em 2026-07-31; o `ls-remote` de hoje lista branches de trabalho e refs de pull request, então "exatamente duas refs" deixou de valer]
 
 E a região (C) é grande: cinco conjuntos que já foram rastreados vivem hoje só no disco. O `.claude/hook-contract.baseline.json` esteve nessa região e **voltou** — perdeu o campo `root` (o caminho absoluto da máquina que mediu), saiu do `.gitignore` e é rastreado. [confirmado: `git ls-files .claude/hook-contract.baseline.json` devolve o caminho, e `grep -c '/Users/'` no arquivo devolve 0]
 
@@ -673,16 +681,14 @@ O `scrub()` é um scorer em **quatro camadas**, cada span redigido sendo pulado 
 ### A2 · `.claude/.project-doc/ledger.json` — o que faz a rodada ser delta
 
 - **Tipo:** JSON único, sobrescrito a cada rodada (`journal.py:save_ledger`, que desde 2026-11 grava por `escrita_segura.py:grava_texto_seguro` — temporário `mkstemp` na mesma pasta + `os.replace`, recusando destino que já é symlink). **44.699 bytes** nesta rodada (`wc -c < .claude/.project-doc/ledger.json`). Gitignorado pela mesma linha do journal (`git check-ignore -v .claude/.project-doc/ledger.json`).
-- **Três chaves, lidas do arquivo real:** [confirmado]
+- **Três chaves, lidas do arquivo real:** `mined_sessions` (dict `{session_id: mtime_do_jsonl}`), `last_commit` (o sha da última rodada) e `distilled_hashes`. O tamanho e o sha mudam a cada rodada, então saem deste comando e não ficam escritos aqui: [confirmado]
 
-  ```
-  mined_sessions     dict com 267 entradas   {session_id: mtime_do_jsonl}
-  last_commit        "2587006652a46b1c53272ccf53f117be8d6c634f"
-  distilled_hashes   {}  (vazio)
+  ```bash
+  python3 -c "import json; d=json.load(open('.claude/.project-doc/ledger.json', encoding='utf-8')); print(sorted(d)); print('mined_sessions', len(d['mined_sessions'])); print('last_commit', d['last_commit']); print('distilled_hashes', len(d['distilled_hashes']))"
   ```
 - **`mined_sessions` guarda mtime, não "já vista"** — e isso é o que permite re-minerar uma sessão que **cresceu** depois de deixar de ser a ativa. `load_ledger` migra o formato antigo (lista) para `mtime 0`, forçando re-mineração.
 - **`last_commit` só entra se for sha.** `journal.py:load_ledger` aceita só 7 a 64 caracteres hex minúsculos (`valid_sha`, `_SHA_RE` com `fullmatch`); qualquer outra coisa é ignorada com aviso no stderr e vira "sem último commit". O motivo está no comentário: o valor vira argumento de git, e um `--output=<arquivo>` gravado ali seria lido como opção e sobrescreveria um arquivo do usuário. A revisão ainda vai depois de `--end-of-options` quando o git é ≥ 2.24 (`end_of_options`). [confirmado]
-- **`last_commit` é a base do delta forward e do backward.** Há uma guarda explícita: `_commit_reachable()` verifica se o sha ainda existe, porque *"um rebase/amend/reset órfã o last_commit do ledger; usá-lo como base de range (`orfão..HEAD`) faz o git sair 128 e perderíamos TODOS os commits"*. ✅ **Essa guarda é exatamente o que salvou esta rodada:** o repo virou história órfã hoje, e o `last_commit` gravado já é o `2587006` novo. [confirmado]
+- **`last_commit` é a base do delta forward e do backward.** Há uma guarda explícita: `_commit_reachable()` verifica se o sha ainda existe, porque *"um rebase/amend/reset órfã o last_commit do ledger; usá-lo como base de range (`orfão..HEAD`) faz o git sair 128 e perderíamos TODOS os commits"*. ✅ **Essa guarda é exatamente o que salvou a rodada de 2026-07-31:** o repo virou história órfã naquele dia, e o `last_commit` gravado já era o sha da raiz nova (histórico: aquele `2587006` não resolve mais depois da reescrita seguinte). [confirmado em 2026-07-31]
 - **Natureza: RECONSTRUÍVEL, com custo.** Perder o ledger não perde conhecimento — perde a memória de "o que já foi minerado", e a próxima rodada vira um cold-start (que `collect_commits` trunca em `CAP = 1000` commits, com aviso em stderr, nunca em silêncio).
 - **`backups/`** ao lado: 712K, 6 diretórios datados (`20260621T002445Z` … `20260731T221815Z`), o mais recente de hoje. Também gitignorado.
 
@@ -850,11 +856,11 @@ frente    objeto {branch, worktree} · a branch e a árvore em que este plano é
 ### A5a · `.claude/stop-budget.baseline.json` — o retrato do CUSTO do fim de turno
 
 - **Nasceu em 2026-08-02**, irmão do A5 e com a mesma mecânica de retrato — o que muda é o que ele mede. O A5 mede a **forma** de cada hook (canal, cap, kill-switch); este mede **quanto o conjunto cospe** no `Stop`.
-- **Tipo:** JSON único, sobrescrito por `python3 scripts/hook_contract.py --stop-budget --json > …`. **908 bytes.**
-- **Três chaves, lidas do arquivo real:** `total_linhas` **6**, `teto` **6**, `emissores` **7** (cada um com `plugin`, `script`, `linhas`, `timeout`).
+- **Tipo:** JSON único, sobrescrito por `python3 scripts/hook_contract.py --stop-budget --json > …`.
+- **Chaves de topo:** `emissores` (cada um com `plugin`, `script`, `linhas`, `timeout`), `total_linhas`, `teto`, `terceiros` (Stop de plugin de outro marketplace, com `marketplace`, `plugin`, `versao`, `linhas`, `timeout`, `nota`) e `total_terceiros`. Os valores de hoje — total, teto, emissores, total de terceiros, terceiros — saem de `python3 -c "import json;b=json.load(open('.claude/stop-budget.baseline.json'));print(b['total_linhas'],b['teto'],len(b['emissores']),b['total_terceiros'],len(b['terceiros']))"`; o número não fica escrito aqui porque o retrato é recongelado a cada piora aceita.
 - 🔴 **Diferente do A5, este é RASTREADO** — não carrega caminho absoluto de máquina, então viaja sem sujar o repositório público.
 - **Quem lê:** o check **E2** do `.claude/hooks/release-gate.sh`, dentro do mesmo `if` do check E (só quando o commit toca `plugins/*/hooks/`). Sai 1 quando o total **sobe**, nomeando quem subiu e quem é emissor novo. Costura confirmada nos dois lados. [confirmado]
-- ⚠️ **Barra a deriva, nunca o número.** O total está em **6 de um teto de 6** — um gate por número absoluto barraria o próximo commit que tocasse hook sem nada ter piorado. Retrato ilegível **não** barra (fail-open explícito, com 2 checks em `test_hook_contract.py`).
+- ⚠️ **Barra a deriva, nunca o número.** Mesmo com o total abaixo do teto, um gate por número absoluto barraria o próximo commit que tocasse hook sem nada ter piorado. Retrato ilegível **não** barra (fail-open explícito, coberto por `python3 scripts/test_hook_contract.py`).
 - **Natureza: RECONSTRUÍVEL, com julgamento embutido** — igual ao A5. Regerar é um comando; o que não se regenera é a decisão de aceitar uma piora, que é o próprio ato de recongelar.
 - **Nenhum hook o reescreve sozinho**, pelo mesmo motivo do A5: baseline que se auto-atualiza aceita qualquer regressão em silêncio.
 
@@ -874,7 +880,11 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 - **`.claude/custo-gatilho.baseline.json`** — **550 bytes**, e é o único que não é lista: as chaves são `medido_em`, `como`, `por_skill` e `total_caracteres`. Congela **quanto texto de gatilho de skill entra no contexto** — o custo que toda sessão paga antes de a primeira palavra ser digitada. ⚠️ **`medido_em` e `como` estão dentro do dado de propósito**: número de custo sem a data e o método que o produziram não é comparável com o da próxima medição.
 - **`.claude/fio-morto.baseline.json`** — **1 entrada, 74 bytes.** O menor da família. Congela o fio morto conhecido; a lista de uma entrada é o que diz que a régua está limpa hoje, não que ela nunca achou nada.
 
-**O sétimo chegou em 2026-08-21 e JÁ ESTÁ RASTREADO: `.claude/artigo8.baseline.json`** — 136.711 bytes (`wc -c`), o maior arquivo da família; quantos achados ele congela hoje sai do comando, nunca daqui (`python3 -c "import json;d=json.load(open('.claude/artigo8.baseline.json'));print(len(d['findings']))"` → **370** nesta rodada). Congela a dívida do Artigo 8 (comando de `SKILL.md` que só roda na árvore de quem escreveu), lido pelo check **V** do `release-gate.sh`, que reprova só o achado NOVO. As chaves são `skills` (quantas a varredura alcançou) e `findings`. ⚠️ **Ele muda a cada re-congelamento e o número envelhece sozinho**: mexer numa `SKILL.md` desloca as linhas citadas e o retrato é regravado inteiro — foi o que esta onda fez ao reescrever `skills/sprint/SKILL.md`. Num clone SEM o arquivo o `--check` sai 0 dizendo *"retrato ausente ou ilegível — nada a comparar"*, isto é, o check V passaria verde sem medir nada; é justamente esse buraco que o rastreamento fechou [confirmado nesta rodada — `git ls-files '.claude/*.baseline.json'` → **7** caminhos, o sétimo entre eles].
+**O sétimo chegou em 2026-08-21 e JÁ ESTÁ RASTREADO: `.claude/artigo8.baseline.json`** — 136.711 bytes (`wc -c`), o maior arquivo da família; quantos achados ele congela hoje sai do comando, nunca daqui (`python3 -c "import json;d=json.load(open('.claude/artigo8.baseline.json'));print(len(d['findings']))"` → **370** nesta rodada).
+- Congela a dívida do Artigo 8 (comando de `SKILL.md` que só roda na árvore de quem escreveu), lido pelo check **V** do `release-gate.sh`, que reprova só o achado NOVO.
+- As chaves são `skills` (quantas a varredura alcançou) e `findings`.
+- ⚠️ **Ele muda a cada re-congelamento e o número envelhece sozinho**: mexer numa `SKILL.md` desloca as linhas citadas e o retrato é regravado inteiro — foi o que esta onda fez ao reescrever `skills/sprint/SKILL.md`.
+- Num clone SEM o arquivo o `--check` sai 0 dizendo *"retrato ausente ou ilegível — nada a comparar"*, isto é, o check V passaria verde sem medir nada; é justamente esse buraco que o rastreamento fechou [confirmado nesta rodada — `git ls-files '.claude/*.baseline.json'` → **7** caminhos, o sétimo entre eles].
 
 ⚠️ **A natureza de todos é a mesma do A5, e ela é sutil: RECONSTRUÍVEL, com julgamento embutido.** Regerar qualquer um é um comando. O que **não** se regenera é a decisão de aceitar uma piora — e essa decisão *é* o ato de recongelar. Perder o arquivo não perde dado; perde o registro de que alguém olhou e disse "isto pode ficar".
 
@@ -885,12 +895,12 @@ Os quatro que entraram, com o que cada um congela [confirmado — leitura dos ar
 - 🔴 **A rede voltou a ser SÓ local, e desta vez o motivo não é `git push` esquecido — é história nova.** [confirmado]
 
   ```bash
-  git tag -l 'archive/*' | wc -l          # 6
+  git tag -l 'archive/*' | wc -l          # 9
   git ls-remote --tags origin             # (saída vazia)
   git merge-base HEAD archive/docs/readme-20260728   # (saída vazia — sem ancestral comum)
   ```
 
-  As seis tags **resolvem** localmente (os objetos ainda estão no `.git` deste clone) e apontam para commits da história antiga, que não é ancestral do `2587006`. O remote não tem nenhuma. Restaurar uma branch por `git branch <nome> archive/…` ainda funciona **aqui**; em qualquer outro clone, não existe.
+  As tags **resolvem** localmente (os objetos ainda estão no `.git` deste clone) e apontam para commits da história antiga, que não é ancestral da raiz de hoje (`git merge-base --is-ancestor <tag> "$(git rev-list --max-parents=0 HEAD)"` sai com 1 para cada uma; o `2587006` citado antes como raiz não resolve mais). O remote não tem nenhuma. Restaurar uma branch por `git branch <nome> archive/…` ainda funciona **aqui**; em qualquer outro clone, não existe.
 - **Sem poda.** Uma tag por branch apagada, acumulando. Aceito: são bytes, e o valor é durar.
 - Verde em `plugins/branches/lib/test_branch_state.py` nesta rodada.
 
@@ -1002,7 +1012,7 @@ As famílias vivas que este doc acompanha (não é lista exaustiva — a varredu
   ⚠️ **A poda não está dando conta:** `ls /tmp | grep claude-context-warned` devolve mais de 20 sentinelas de sessões mortas. A poda só roda no `SessionStart` **de uma sessão que tenha `jq`** — sem ele o script sai na primeira linha, e a limpeza nunca acontece. [confirmado]
 - **plano do `/visual`** — três sentinelas em `${TMPDIR:-/tmp}`, todas com a mesma chave `$(id -u)-${SESSION}-${PHASH}`, onde `PHASH` é o `cksum` do **diretório de planos resolvido** (não do cwd — canonicalizar path na chave é uma armadilha conhecida do repo): `claude-plan-mark-*` (marco do início da sessão, que data o "encerrado agora"), `claude-plan-nudge-*` (a cobrança já saiu nesta sessão) e `claude-plan-closed-*` (quais encerramentos já foram confirmados). Sem a terceira, o 🏁 repetia a cada turno até a sessão acabar. [confirmado em `stop-plan-status.sh` e `plan_state.py:_seen_ids`]
   - Desde 2026-09-28 há `claude-plan-brief-*`, na mesma chave: o `cksum` do último resumo impresso. Resumo igual ao anterior → o Stop cala. [confirmado — `stop-plan-status.sh`, `test_plan_hooks.sh`]
-  - ⚠️ **Uma quarta entrou em 2026-08-03, e ela é de outra natureza: guarda CONTEÚDO, não um sim/não.** `claude-plan-sessao-<uid>-<sid>-<sha1(abspath do dir)[:12]>` guarda **o id do plano** que aquela sessão escreveu por último, e é o que faz o fim de turno mostrar a frente certa num projeto com sessões paralelas. Quem grava é `plan_state.py:save()` — todo caminho de escrita de plano passa por ali —, e quem lê é o `brief`, pela **mesma** função de chave (`_sentinel_sessao`). ⚠️ Note que a chave dela usa `sha1` do path absoluto, e as três acima usam `cksum` calculado pelo shell: são esquemas diferentes de propósito, porque a nova é calculada **só em Python**, nos dois lados. Misturar os dois é que reintroduziria a divergência. [confirmado — `plan_state.py:_sentinel_sessao`, e 7 checks em `test_plan_state.py`] Desde 2026-11 ela é gravada por `escrita_segura.py:grava_texto_seguro` com modo `0600`: o diretório temporário é compartilhado, e outro usuário poderia plantar um symlink nesse nome previsível — o gravador recusa o link e a marca simplesmente não sai (`plan_state.py:_marca_sessao`). A pasta é a de `tempfile.gettempdir()`, não `/tmp` cravado. [confirmado]
+  - ⚠️ **Uma quarta entrou em 2026-08-03, e ela é de outra natureza: guarda CONTEÚDO, não um sim/não.** `claude-plan-sessao-<uid>-<sid>-<sha1(abspath do dir)[:12]>` guarda **o id do plano** que aquela sessão escreveu por último, e é o que faz o fim de turno mostrar a frente certa num projeto com sessões paralelas. Quem grava é `plan_state.py:save()` — todo caminho de escrita de plano passa por ali —, e quem lê é o `brief`, pela **mesma** função de chave (`_sentinel_sessao`). ⚠️ Note que a chave dela usa `sha1` do path absoluto, e as três acima usam `cksum` calculado pelo shell: são esquemas diferentes de propósito, porque a nova é calculada **só em Python**, nos dois lados. Misturar os dois é que reintroduziria a divergência. [confirmado — `plan_state.py:_sentinel_sessao`, e `python3 plugins/project-skills/lib/test_plan_state.py`] Desde 2026-11 ela é gravada por `escrita_segura.py:grava_texto_seguro` com modo `0600`: o diretório temporário é compartilhado, e outro usuário poderia plantar um symlink nesse nome previsível — o gravador recusa o link e a marca simplesmente não sai (`plan_state.py:_marca_sessao`). A pasta é a de `tempfile.gettempdir()`, não `/tmp` cravado. [confirmado]
 - **pr-externo** — `${TMPDIR:-/tmp}/pr-externo-<session_id>-<cksum do motivo>.count`, o teto de devoluções da trava (`MAX_BLOQUEIOS=2` em `pretooluse-barra-pr-externo.sh`): passado o teto ela para de barrar e entrega a decisão ao usuário. Motivo novo zera a conta, porque a chave inclui o motivo. ⚠️ **Sem `session_id` a chave vira o literal `sem-sessao`** — o hook não tem o ramo `payload sem sessão: liberado` que a regra acima pede, então payloads sem id compartilham o contador. Sem poda. [confirmado — `pretooluse-barra-pr-externo.sh`]
 - **handoff / ata** — `~/.claude/handoff/claude-ata-session-<h>` (0600, pasta 0700; o leitor recusa dono diferente, escrita de grupo/outros e transcript fora de `projects/`), `/tmp/claude-handoff-target-<sid>`, `/tmp/claude-ata-gate-ok-<h>`.
 

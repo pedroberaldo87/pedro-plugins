@@ -78,6 +78,12 @@ CAP_COUNTER = re.compile(r"-ge\s+\"?\$?\{?[\w]+\}?\"?\s*\]", re.I)
 CAP_SENTINEL = re.compile(
     r"\[\s*-f\s+\"?\$\{?\w*(SENTINEL|FLAG|OKFLAG|DENYF|COUNT|MARK)\w*\}?\"?\s*\]"
     r"|\[\s*-f\s+\"?\$\{?\w+\}?/", re.I)
+# Teto em hook Python: `if devolucoes >= TETO_DEVOLUCOES:` seguido de `return 0`.
+# Estrito de propósito (detectar cap inexistente é o erro CARO): a variável tem
+# que se chamar como contador de repetição e o limite tem que ser constante em
+# MAIÚSCULAS — `if largura >= LIMITE:` não conta.
+CAP_PY_COUNTER = re.compile(
+    r"^\s*if\s+\w*(devol|tentat|recus|count|conta|vezes)\w*\s*>=\s*[A-Z][A-Z0-9_]*\s*:")
 CAP_ESCAPE_WINDOW = 8  # linhas depois do teste em que o `exit 0` ainda conta
                        # (8 e não 3: o circuit breaker do scope-cop loga e grava
                        #  rastro antes de liberar — o exit 0 dele cai 7 linhas abaixo)
@@ -264,6 +270,35 @@ def resolve_script(root, plug, cmd):
         os.path.join(root, "plugins", plug, m.group(1).strip().strip('"')))
 
 
+PY_EXIT2 = re.compile(r"^\s*sys\.exit\(\s*2\s*\)")
+PY_RETURN2 = re.compile(r"^\s*return\s+2\b")
+PY_EXIT_MAIN = re.compile(r"^\s*sys\.exit\(\s*main\(\)\s*\)", re.M)
+
+
+def _py_blocks(lines, src):
+    """Bloqueio de hook Python, em duas formas enumeradas e só elas:
+    `sys.exit(2)` literal, ou `return 2` no corpo de `def main()` quando o
+    arquivo termina em `sys.exit(main())` (forma da trava de mídia e da régua
+    de artefato). `return 2` em outra função não conta — pode ser só um número."""
+    out = {}
+    lit = [(i + 1, ln.strip()[:110]) for i, ln in enumerate(lines) if PY_EXIT2.search(ln)]
+    if lit:
+        out["pySysExit2"] = lit
+    if PY_EXIT_MAIN.search(src):
+        dentro, ret = False, []
+        for i, ln in enumerate(lines):
+            if re.match(r"def\s+main\s*\(", ln):
+                dentro = True
+                continue
+            if dentro and ln.strip() and not ln[0].isspace():
+                dentro = False
+            if dentro and PY_RETURN2.search(ln):
+                ret.append((i + 1, ln.strip()[:110]))
+        if ret:
+            out["pyReturn2Main"] = ret
+    return out
+
+
 def measure(path):
     """As 5 propriedades de um script, com a linha que sustenta cada uma."""
     with open(path, encoding="utf-8", errors="replace") as fh:
@@ -274,6 +309,8 @@ def measure(path):
         return [(i + 1, ln.strip()[:110]) for i, ln in enumerate(lines) if rx.search(ln)]
 
     blocks = {name: hits(rx) for name, rx in BLOCK_PATTERNS if rx.search(src)}
+    if path.endswith(".py"):
+        blocks.update(_py_blocks(lines, src))
     informs = {name: hits(rx) for name, rx in INFORM_PATTERNS if rx.search(src)}
 
     def cap_hits(rx):
@@ -292,6 +329,8 @@ def measure(path):
         return out
 
     cap_counter, cap_sentinel = cap_hits(CAP_COUNTER), cap_hits(CAP_SENTINEL)
+    if path.endswith(".py"):
+        cap_counter += cap_hits(CAP_PY_COUNTER)
     # Cap fatorado em função — `capped() { [ "$N" -ge "$MAX" ]; }` chamado depois
     # como `capped && exit 0`. O teste e o escape ficam longe um do outro, então
     # a janela de linhas não alcança. Casa os dois pelo NOME da função.

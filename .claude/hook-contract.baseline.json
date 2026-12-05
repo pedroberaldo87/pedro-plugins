@@ -111,7 +111,7 @@
       "sev": "high",
       "who": "plugins/guardrails/hooks/hooks.json",
       "line": 62,
-      "msg": "pretooluse-artefato-regua.py: o verbo 'artefato' não bate com o que o script faz (só avisa) — use um de: avisa|anota|mede|lembra|resume|sincroniza|colhe|abre",
+      "msg": "pretooluse-artefato-regua.py: o verbo 'artefato' não bate com o que o script faz (bloqueia) — use um de: barra|exige|trava|recusa",
       "quote": "\"command\": \"CLAUDE_PLUGIN_ROOT=$(printf '%s' \\\"$CLAUDE_PLUGIN_ROOT\\\" | tr '\\\\\\\\' /); export CLAUDE_PLUGIN_ROOT; . \\\"$CLAUDE_PLUGIN_ROOT/hooks/hook-json.sh\\\" 2>/dev/null; PY=$(hj_py 2>/dev/null) || exit 0; \\\"$PY\\\" \\\"$CLAUDE_PLUGIN_ROOT/hooks/pretooluse-artefato-regua.py\\\"\","
     },
     {

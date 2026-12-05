@@ -14,8 +14,12 @@ esquecida ou conserto reflexo — os dois piores que a decisão registrada.
 - A maioria é página de plano já encerrado, que ninguém vai reler.
 
 **A régua passa a valer para página nova**, que é onde a constituição precisa
-morder. As duas páginas do único plano aberto já passam limpas — verificado no
-mesmo dia, então não sobrou nada a regenerar.
+morder. As duas páginas do único plano aberto já passam limpas, então não sobrou
+nada a regenerar. A amostra:
+- Páginas: `plano-2026-08-03-a-constituicao-se-cumpre-approve.html` e
+  `plano-2026-08-03-a-constituicao-se-cumpre-track.html`, as duas e só elas.
+- Comando: `python3 plugins/visual/lib/regua_audit.py paginas --json --todos`.
+- Resultado: 0 violações em cada uma, remedido em 2026-12-05 no macOS (Darwin 25.6).
 
 Como reconferir a qualquer momento:
 
@@ -139,3 +143,53 @@ conserto é mecânico e os quatro fecham.
 **Enquanto valer:** a colheita automática não é confiável no Windows. Quem roda lá encerra
 processo aberto pelo agente à mão (`/faxina`), e a suíte segue vermelha lá de propósito, não
 por descuido.
+
+## Geração de mídia sem perguntar provedor e teto — VIOLADO na capa do README
+
+**Ratificado pelo dono em 2026-12-05** — registro escrito pelo laço de revisão e aprovado
+pelo dono junto com o relatório da revisão. A trava de mídia que o laço chegou a criar no
+`guardrails` foi retirada na mesma decisão: a regra é conduta de quem gera mídia neste
+projeto, e plugin público não carrega regra de um só dono.
+
+**Medido em 2026-12-05 (AUD-K67), só por leitura.** A restrição dura de
+`docs/constraints.md` (Econômicas) manda perguntar provedor e teto de crédito no
+início de toda rodada que gera imagem ou vídeo. Na geração de `assets/cover.jpg`
+ela foi **VIOLADA**:
+
+- a sessão `1ab31c3a`, linhas 354, 535, 542 e 557 da transcrição (contadas a partir
+  de zero; no `sed -n` some 1);
+- 354: a única pergunta ao dono antes da geração foi sobre o formato da página, sem teto;
+- 535: o custo da capa foi consultado no Higgsfield, e o teto não foi perguntado;
+- 542: o Higgsfield estava sem crédito e a troca para o Codex foi anunciada, não perguntada;
+- 557: as gerações foram disparadas no Codex.
+
+**Por que é limite e não conserto:** a violação está no passado e não se desfaz. O
+acordo aprovado não é reescrito, e nenhuma mídia foi gerada para medir: nenhuma chamada
+a provedor foi feita.
+
+**Débito declarado:** a regra não tem cobrador que trave a geração. O que existe é a
+verificação de leitura `scripts/test_midia_violacao_da_restricao_registrada.py`, que
+mantém este registro e confere as linhas citadas quando a transcrição está na máquina.
+
+**O que revoga:** um cobrador que barre a chamada de geração de mídia sem a resposta
+do dono sobre provedor e teto, repetida a cada troca de provedor.
+
+## Trava de artefato sem teto de devoluções — RESOLVIDO em 2026-12-05
+
+**O que aconteceu:** o laço de revisão ensinou o medidor do contrato dos hooks
+(`scripts/hook_contract.py`) a ver bloqueio em hook Python (`sys.exit(2)`, ou `return 2`
+dentro de `main()`), e ele passou a acusar `pretooluse-artefato-regua.py` de bloquear sem
+teto de devoluções.
+
+**O que resolveu (decisão do dono):** a trava ganhou teto por sessão
+(`TETO_DEVOLUCOES`, contador na pasta temporária, um arquivo por sessão), e o medidor
+aprendeu a reconhecer teto em Python só na forma estrita — contador com nome de repetição
+comparado a constante em maiúsculas. Testes: `plugins/guardrails/hooks/test_artefato_regua.py`
+e `scripts/test_hook_contract.py`.
+
+**O que continua congelado no retrato:** o nome `pretooluse-artefato-regua.py` fora do molde
+de verbo (`R6-nome-verbo-errado`), dívida que já estava em
+`.claude/hook-contract.baseline.json`; só o texto do achado mudou de "só avisa" para "bloqueia".
+
+**Como reconferir:**
+`python3 scripts/hook_contract.py --root . --baseline .claude/hook-contract.baseline.json --fail-on high`

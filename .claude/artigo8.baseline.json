@@ -72,13 +72,6 @@
       "quote": "node bin/archify.mjs render architecture <input>.json <output>.html"
     },
     {
-      "rule": "A2-placeholder-orfao",
-      "who": "plugins/archify/skills/archify/SKILL.md",
-      "line": 389,
-      "msg": "placeholder <pasta desta skill> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "python3 \"<pasta desta skill>/grao-de-modulo.py\" \"$PWD\""
-    },
-    {
       "rule": "A3-variavel-vazia",
       "who": "plugins/bootstrap/skills/bootstrap/SKILL.md",
       "line": 36,
@@ -965,7 +958,7 @@
       "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
       "line": 69,
       "msg": "placeholder <plugin archify> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "FLUXOS_DIR=$(bash <plugin archify>/skills/archify/resolve-dir.sh \"$PWD\" docs/fluxos)"
+      "quote": "FLUXOS_DIR=$(. \"<plugin archify>/skills/archify/lib-casa-da-doc.sh\" && casa_da_doc \"$(git rev-parse --show-toplevel)\" fluxos)"
     },
     {
       "rule": "A2-placeholder-orfao",
@@ -1040,42 +1033,7 @@
     {
       "rule": "A2-placeholder-orfao",
       "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
-      "line": 109,
-      "msg": "placeholder <arquivos tocados> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "git add <arquivos tocados> .claude/docs/<tocados> .claude/docs/fluxos/<re-renderizados> .claude/.project-doc/findings.jsonl graphify-out/"
-    },
-    {
-      "rule": "A2-placeholder-orfao",
-      "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
-      "line": 109,
-      "msg": "placeholder <tocados> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "git add <arquivos tocados> .claude/docs/<tocados> .claude/docs/fluxos/<re-renderizados> .claude/.project-doc/findings.jsonl graphify-out/"
-    },
-    {
-      "rule": "A2-placeholder-orfao",
-      "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
-      "line": 109,
-      "msg": "placeholder <re-renderizados> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "git add <arquivos tocados> .claude/docs/<tocados> .claude/docs/fluxos/<re-renderizados> .claude/.project-doc/findings.jsonl graphify-out/"
-    },
-    {
-      "rule": "A2-placeholder-orfao",
-      "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
-      "line": 113,
-      "msg": "placeholder <tocados> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "python3 $PC --project-root . --restamp .claude/docs/<tocados>"
-    },
-    {
-      "rule": "A2-placeholder-orfao",
-      "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
-      "line": 114,
-      "msg": "placeholder <tocados> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
-      "quote": "git add .claude/docs/<tocados> && git commit -m \"docs: re-stamp pro commit do conteúdo\""
-    },
-    {
-      "rule": "A2-placeholder-orfao",
-      "who": "plugins/project-skills/skills/doc-touch/SKILL.md",
-      "line": 122,
+      "line": 127,
       "msg": "placeholder <branch> não é definido em lugar nenhum do arquivo — o agente teria que adivinhar",
       "quote": "git merge-base --is-ancestor origin/<branch> HEAD"
     },

@@ -95,10 +95,32 @@ print("a PORTA existe (a REDE de fim de turno foi removida a pedido do dono, 202
 ok("a PORTA (escrita de arquivo) está no disco",
    os.path.exists(os.path.join(AQUI, "pretooluse-artefato-regua.py")))
 
+print("teto de devoluções por sessão (contrato dos hooks, regra R1)")
+import tempfile as _tf
+_tf.tempdir = _tf.mkdtemp()
+
+
+def art_s(content, sid):
+    d = art(content)
+    d["session_id"] = sid
+    return d
+
+
+TETO = getattr(porta, "TETO_DEVOLUCOES", 0)
+ok("a trava declara um teto de devoluções", TETO > 0)
+rcs = [roda(art_s(LONGO, "sess-a"))[0] for _ in range(TETO)]
+ok("recusa até o teto na mesma sessão", TETO > 0 and rcs == [2] * TETO)
+rc, err = roda(art_s(LONGO, "sess-a"))
+ok("depois do teto a mesma sessão passa, avisando", rc == 0 and "teto" in err)
+ok("outra sessão segue recusada", roda(art_s(LONGO, "sess-b"))[0] == 2)
+ok("id de sessão com barra não vira caminho e segue recusado",
+   roda(art_s(LONGO, "../x"))[0] == 2
+   and not os.path.exists(os.path.join(_tf.tempdir, "x.devolucoes")))
+
 print()
 if FAILS:
     print("FALHOU: %d" % len(FAILS))
     for f in FAILS:
         print("  - %s" % f)
     sys.exit(1)
-print("artefato-regua: %d checks ok, 0 falhas" % (22 - len(FAILS)))
+print("artefato-regua: %d checks ok, 0 falhas" % (27 - len(FAILS)))

@@ -702,7 +702,7 @@
    "script": "hooks/pretooluse-artefato-regua.py",
    "citado": true,
    "classe": "executa",
-   "escreve": false,
+   "escreve": true,
    "motivos": [
     "import importlib"
    ]

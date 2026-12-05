@@ -87,6 +87,97 @@ def main():
     check("bloqueia sem kill-switch -> R3", "R3-sem-killswitch" in got)
     r.close()
 
+    print("hook Python que bloqueia por return 2 + sys.exit(main()) é medido como bloqueio")
+    PYHDR = "#!/usr/bin/env python3\nimport os\nimport sys\n\n\n"
+    r = Repo()
+    r.hook("pretooluse-trava-coisa.py", PYHDR + '''def main():
+    if os.environ.get("COISA_AVAL") == "0":
+        return 0
+    sys.stderr.write("negado\\n")
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+''')
+    got = r.rules("pretooluse-trava-coisa.py")
+    check("return 2 em main() + sys.exit(main()) -> bloqueia (R1)", "R1-cap-ausente" in got)
+    check("return 2 em main() + sys.exit(main()) -> verbo 'trava' não é acusado",
+          "R6-nome-verbo-errado" not in got)
+    r.close()
+    r = Repo()
+    r.hook("pretooluse-trava-literal.py", PYHDR + '''if os.environ.get("X_AVAL") == "0":
+    sys.exit(0)
+sys.exit(2)
+''')
+    got = r.rules("pretooluse-trava-literal.py")
+    check("sys.exit(2) literal -> bloqueia (R1)", "R1-cap-ausente" in got)
+    check("sys.exit(2) literal -> verbo 'trava' não é acusado", "R6-nome-verbo-errado" not in got)
+    r.close()
+    r = Repo()
+    r.hook("pretooluse-avisa-coisa.py", PYHDR + '''def main():
+    sys.stderr.write("aviso\\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+''')
+    got = r.rules("pretooluse-avisa-coisa.py")
+    check("hook .py que só retorna 0 NÃO vira bloqueio", not (got & {"R1-cap-ausente", "R3-sem-killswitch"}))
+    check("hook .py que só retorna 0 com verbo 'avisa' não é acusado", "R6-nome-verbo-errado" not in got)
+    r.close()
+    r = Repo()
+    r.hook("pretooluse-avisa-ajudante.py", PYHDR + '''def conta():
+    return 2
+
+
+def main():
+    print(conta())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+''')
+    got = r.rules("pretooluse-avisa-ajudante.py")
+    check("return 2 fora de main() NÃO vira bloqueio", not (got & {"R1-cap-ausente", "R6-nome-verbo-errado"}))
+    r.close()
+
+    print("cap em Python: contador por sessão com teto nomeado")
+    r = Repo()
+    r.hook("pretooluse-recusa-capado.py", """#!/usr/bin/env python3
+import json, os, sys
+TETO_DEVOLUCOES = 3
+def main():
+    ev = json.load(sys.stdin)
+    sid = ev.get("session_id")
+    devolucoes = int(open("/tmp/x-" + sid).read() or 0)
+    if devolucoes >= TETO_DEVOLUCOES:
+        return 0
+    return 2
+if __name__ == "__main__":
+    sys.exit(main())
+""")
+    got = r.rules("pretooluse-recusa-capado.py")
+    check("Python com contador por sessão e teto nomeado não é R1-cap-ausente", "R1-cap-ausente" not in got)
+    r.close()
+    r = Repo()
+    r.hook("pretooluse-recusa-comparacao.py", """#!/usr/bin/env python3
+import json, sys
+def main():
+    ev = json.load(sys.stdin)
+    largura = len(ev.get("session_id", ""))
+    if largura >= LIMITE:
+        return 0
+    return 2
+if __name__ == "__main__":
+    sys.exit(main())
+""")
+    got = r.rules("pretooluse-recusa-comparacao.py")
+    check("comparação qualquer em Python NÃO conta como teto", "R1-cap-ausente" in got)
+    r.close()
+
     print("cap com variável (forma do project-doc)")
     r = Repo()
     r.hook("capvar.sh", HDR + '''SESSION=$1
