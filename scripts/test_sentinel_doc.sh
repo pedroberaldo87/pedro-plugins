@@ -137,10 +137,13 @@ negada_raw "$WP" && { echo "FAIL guarda com \\ não achou a marca gravada com /"
 #     na frente, perdia o app e a raiz, e o sentinel do projeto liberava as duas buscas.
 #     Fora do Windows a "unidade" é uma pasta literal C: e o hook roda de dentro dela;
 #     no Git Bash a pasta C: é inválida, então vale a grafia real de drive do temporário.
-DRV=$(mktemp -d "$TMP/drv.XXXXXX")
+#     Lá o "drive" é o de verdade: a subida das pastas passa por todo ancestral até C:/,
+#     então a pasta dos casos NÃO pode morar dentro de $TMP — o $TMP/CLAUDE.md do começo
+#     viraria o projeto de toda pasta "sem doc" (12b, 15) e a busca sairia negada.
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) REAL="$DRV/proj"; DP="$(cygpath -m "$REAL")" ;;
-  *) mkdir -p "$DRV/C:"; REAL="$DRV/C:/proj"; DP="C:/proj" ;;
+  MINGW*|MSYS*|CYGWIN*) DRV=$(mktemp -d); trap 'rm -rf "$TMP" "$VAZIO" "$DRV"' EXIT
+                        REAL="$DRV/proj"; DP="$(cygpath -m "$REAL")" ;;
+  *) DRV=$(mktemp -d "$TMP/drv.XXXXXX"); mkdir -p "$DRV/C:"; REAL="$DRV/C:/proj"; DP="C:/proj" ;;
 esac
 mkdir -p "$REAL/.claude/docs/apps" "$REAL/apps/a" "$REAL/apps/b"  # casa-ok: fixture de teste, o literal e o dado do caso
 printf '# proj\n' > "$REAL/CLAUDE.md"
@@ -261,7 +264,7 @@ bash_nega "$(win "$DV3")" "grep -r foo $WD3" \
 #     busca ficava negada para sempre. Pasta de drive sem doc tem que ser LIBERADA.
 P=$(novo_projeto); S="drv-pf-$$"
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) SD=$(mktemp -d "$TMP/semdoc.XXXXXX"); DSD="$(cygpath -m "$SD")" ;;
+  MINGW*|MSYS*|CYGWIN*) SD=$(mktemp -d "$DRV/semdoc.XXXXXX"); DSD="$(cygpath -m "$SD")" ;;
   *) mkdir -p "$P/C:/semdoc"; DSD="C:/semdoc" ;;
 esac
 le "$P" "$P/docs/a.md" >/dev/null

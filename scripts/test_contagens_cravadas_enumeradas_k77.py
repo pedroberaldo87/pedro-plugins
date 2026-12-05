@@ -17,9 +17,12 @@ import json
 import os
 import re
 import subprocess
+import sys
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, "_shared"))
+from bash_posix import bash_posix  # noqa: E402
 
 
 def ler(rel):
@@ -27,9 +30,17 @@ def ler(rel):
         return f.read()
 
 
-def roda(cmd, shell=False):
-    return subprocess.run(cmd if shell else ["python3", "-c", cmd], cwd=RAIZ, shell=shell,
-                          executable="/bin/bash" if shell else None, capture_output=True,
+def roda(cmd, caso=None):
+    """Sem `caso`, `python3 -c cmd`; com ele, `cmd` no bash que RODA — `/bin/bash` não
+    existe no Windows, e o `bash` do PATH de lá é o lançador do WSL (responde em UTF-16)."""
+    if caso is None:
+        argv = ["python3", "-c", cmd]
+    else:
+        bash = bash_posix()
+        if bash is None:
+            caso.skipTest("nenhum bash funcional nesta máquina: o comando da doc é de shell")
+        argv = [bash, "-c", cmd]
+    return subprocess.run(argv, cwd=RAIZ, capture_output=True,
                           text=True, start_new_session=True, stdin=subprocess.DEVNULL)
 
 
@@ -59,7 +70,7 @@ class ContagensCravadasEnumeradas(unittest.TestCase):
         self.assertEqual(r.stdout.split(), [str(b["total_linhas"]), str(b["teto"])])
         m = re.search(r"`(sed [^`]*test_hook_contract\.py[^`]*grep -c[^`]*)`", linha)
         self.assertIsNotNone(m, "sem o comando que conta os checks do bloco da deriva")
-        r = roda(m.group(1), shell=True)
+        r = roda(m.group(1), self)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertGreater(int(r.stdout.strip()), 0)
 
@@ -77,7 +88,7 @@ class ContagensCravadasEnumeradas(unittest.TestCase):
                          if re.search(r"(source files in|arquivos-fonte de) `_shared/`", ln))
             m = re.search(r"`(sed -n '/\^SPECS=[^`]*sort -u[^`]*wc -l)`", linha)
             self.assertIsNotNone(m, "%s sem o comando que conta os vendorados" % rel)
-            r = roda(m.group(1), shell=True)
+            r = roda(m.group(1), self)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(int(r.stdout.strip()), esperado, rel)
 

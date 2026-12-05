@@ -14,9 +14,12 @@ existir nesta rodada"), e narrativa não envelhece.
 import os
 import re
 import subprocess
+import sys
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, "_shared"))
+from bash_posix import bash_posix  # noqa: E402
 DOC = os.path.join(RAIZ, "docs", "architecture.md")
 
 # Trechos de estado atual que cravavam a contagem por extenso, sem procedência.
@@ -53,11 +56,14 @@ class ContagemPorExtensoSaiOuGanhaComando(unittest.TestCase):
         self.assertEqual(presentes, [], "contagem por extenso sem comando: %r" % presentes)
 
     def test_o_comando_que_produz_o_numero_esta_na_doc_e_roda(self):
+        bash = bash_posix()  # no Windows o `bash` do PATH é o lançador do WSL
+        if bash is None:
+            self.skipTest("nenhum bash funcional nesta máquina: os comandos da doc são de shell")
         t = texto()
         for cmd in COMANDOS:
             with self.subTest(cmd=cmd):
                 self.assertTrue("`%s`" % cmd in t, "comando ausente da doc")
-                r = subprocess.run(["bash", "-c", cmd], cwd=RAIZ, capture_output=True,
+                r = subprocess.run([bash, "-c", cmd], cwd=RAIZ, capture_output=True,
                                    text=True, timeout=30, stdin=subprocess.DEVNULL, start_new_session=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertTrue(r.stdout.strip(), "comando não devolveu nada")

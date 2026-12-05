@@ -11,12 +11,24 @@ num repositório temporário com a doc em `docs/` e exige `<raiz>/docs/fluxos`.
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, "_shared"))
+from bash_posix import bash_posix  # noqa: E402
+
 SKILL = os.path.join(RAIZ, "plugins", "project-skills", "skills", "doc-touch", "SKILL.md")
 PLUGIN_ARCHIFY = os.path.join(RAIZ, "plugins", "archify")
+
+
+def bash_ou_pula(caso):
+    """O bash que RODA (no Windows o do PATH é o lançador do WSL, que responde em UTF-16)."""
+    bash = bash_posix()
+    if bash is None:
+        caso.skipTest("nenhum bash funcional nesta máquina: a receita é um comando de shell")
+    return bash
 
 
 def passo_2b():
@@ -37,7 +49,9 @@ class DocTouchDocVivaNaCasaVersionada(unittest.TestCase):
         self.assertTrue(secao, "o passo 2b sumiu do doc-touch")
         linhas = receita_fluxos_dir(secao)
         self.assertEqual(len(linhas), 1, "o passo 2b precisa de UMA linha FLUXOS_DIR=")
-        receita = linhas[0].replace("<plugin archify>", PLUGIN_ARCHIFY)
+        # barra normal dentro do comando: a invertida do Windows chegaria ao bash como texto
+        receita = linhas[0].replace("<plugin archify>", PLUGIN_ARCHIFY.replace(os.sep, "/"))
+        bash = bash_ou_pula(self)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
                            capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
@@ -45,7 +59,7 @@ class DocTouchDocVivaNaCasaVersionada(unittest.TestCase):
             with open(os.path.join(tmp, "docs", "architecture.md"), "w",
                       encoding="utf-8") as f:
                 f.write("---\nproject: x\n---\n# arquitetura\n")
-            r = subprocess.run(["bash", "-c", receita + '\nprintf "%s\\n" "$FLUXOS_DIR"'],
+            r = subprocess.run([bash, "-c", receita + '\nprintf "%s\\n" "$FLUXOS_DIR"'],
                                cwd=tmp, capture_output=True, text=True, timeout=30,
                                start_new_session=True, stdin=subprocess.DEVNULL)
             saida = r.stdout.strip().splitlines()
@@ -99,6 +113,7 @@ class DocTouchCommitLevaDocEDiagramaDaCasaDaDoc(unittest.TestCase):
                    .replace("<tocados>", "architecture.md"))
         self.assertNotIn("<", receita.replace("<<", ""),
                          "placeholder sem definição na receita: %r" % receita)
+        bash = bash_ou_pula(self)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
                            capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
@@ -111,7 +126,7 @@ class DocTouchCommitLevaDocEDiagramaDaCasaDaDoc(unittest.TestCase):
                     f.write(corpo)
             amb = dict(os.environ,
                        CLAUDE_PLUGIN_ROOT=os.path.join(RAIZ, "plugins", "project-skills"))
-            r = subprocess.run(["bash", "-c", "set -e\n" + receita], cwd=tmp, env=amb,
+            r = subprocess.run([bash, "-c", "set -e\n" + receita], cwd=tmp, env=amb,
                                capture_output=True, text=True, timeout=30,
                                start_new_session=True, stdin=subprocess.DEVNULL)
             self.assertEqual(r.returncode, 0, "a receita do 1º commit falhou: %r" % r.stderr)

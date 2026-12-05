@@ -24,6 +24,8 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, "_shared"))
+from bash_posix import bash_posix  # noqa: E402
 G = "plugins/project-skills/hooks/pretooluse-doc-guard.sh"
 R = "plugins/project-skills/hooks/posttooluse-doc-read.sh"
 
@@ -71,11 +73,12 @@ def _arvore(mutacao=None):
 
 
 def _roda(mutacao=None):
+    bash = bash_posix()
     d, erro = _arvore(mutacao)
     if d is None:
         return None, erro
     try:
-        p = subprocess.run(["bash", "scripts/test_sentinel_doc.sh"], cwd=d,
+        p = subprocess.run([bash, "scripts/test_sentinel_doc.sh"], cwd=d,
                            capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL, start_new_session=True)
         falha = next((ln for ln in p.stdout.splitlines() if ln.startswith("FAIL")), "")
         return p.returncode, falha or p.stdout[-300:]
@@ -84,6 +87,11 @@ def _roda(mutacao=None):
 
 
 class SentinelDocMordeSemATrocaDaBarra(unittest.TestCase):
+    def setUp(self):
+        # No Windows o `bash` do PATH é o lançador do WSL, que responde em UTF-16.
+        if bash_posix() is None:
+            self.skipTest("nenhum bash funcional nesta máquina: a suíte medida é de shell")
+
     def test_sem_mutacao_a_suite_e_verde(self):
         rc, saida = _roda()
         self.assertEqual(rc, 0, f"test_sentinel_doc.sh vermelho sem mutação: {saida}")

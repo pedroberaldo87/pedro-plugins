@@ -21,9 +21,12 @@ Regra (enumerada nos três arquivos):
 import os
 import re
 import subprocess
+import sys
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, "_shared"))
+from bash_posix import bash_posix  # noqa: E402
 ARQUIVOS = ("docs/architecture.md", "docs/data-stores.md", "docs/patterns.md")  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
 
@@ -32,8 +35,11 @@ def ler(rel):
         return f.read()
 
 
-def sh(cmd):
-    r = subprocess.run(["bash", "-c", cmd], cwd=RAIZ, capture_output=True, text=True,
+def sh(caso, cmd):
+    bash = bash_posix()  # no Windows o `bash` do PATH é o lançador do WSL
+    if bash is None:
+        caso.skipTest("nenhum bash funcional nesta máquina: o comando da doc é de shell")
+    r = subprocess.run([bash, "-c", cmd], cwd=RAIZ, capture_output=True, text=True,
                        start_new_session=True, stdin=subprocess.DEVNULL)
     return r.returncode, r.stdout.strip()
 
@@ -54,7 +60,7 @@ class ProvasDoShaMorto(unittest.TestCase):
         m = re.search(r"`(git ls-tree \"\$\(git rev-list --max-parents=0 HEAD\)\"[^`]*)`"
                       r" devolve \*\*(\d+)\*\*", par)
         self.assertIsNotNone(m, "patterns.md sem o ls-tree sobre a raiz de hoje")
-        rc, out = sh(m.group(1))
+        rc, out = sh(self, m.group(1))
         self.assertEqual(rc, 0)
         self.assertEqual(int(out), int(m.group(2)))
 
@@ -62,7 +68,7 @@ class ProvasDoShaMorto(unittest.TestCase):
         ds = ler("docs/data-stores.md")  # casa-ok: teste deste repositório; o caminho é o dado do caso
         m = re.search(r"git tag -l 'archive/\*' \| wc -l\s+# (\d+)", ds)
         self.assertIsNotNone(m)
-        rc, out = sh("git tag -l 'archive/*' | wc -l")
+        rc, out = sh(self, "git tag -l 'archive/*' | wc -l")
         self.assertEqual(rc, 0)
         if int(out) == 0:
             # As tags archive/* são de resgate local e nunca subiram ao GitHub: num clone

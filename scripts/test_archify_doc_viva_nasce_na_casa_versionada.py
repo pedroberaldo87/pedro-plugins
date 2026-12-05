@@ -16,11 +16,26 @@ e exige que o destino seja `<raiz>/docs/fluxos`.
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RAIZ, "_shared"))
+from bash_posix import bash_posix  # noqa: E402
+
 PASTA_SKILL = os.path.join(RAIZ, "plugins", "archify", "skills", "archify")
+# Dentro do comando de shell o caminho vai com barra normal: no Windows a invertida
+# chegaria ao bash como texto, e o Git Bash aceita `D:/…` sem conversão.
+PASTA_SKILL_SH = PASTA_SKILL.replace(os.sep, "/")
+
+
+def bash_ou_pula(caso):
+    """O bash que RODA (no Windows o do PATH é o lançador do WSL, que responde em UTF-16)."""
+    bash = bash_posix()
+    if bash is None:
+        caso.skipTest("nenhum bash funcional nesta máquina: a receita é um comando de shell")
+    return bash
 SKILL = os.path.join(PASTA_SKILL, "SKILL.md")
 
 
@@ -43,11 +58,11 @@ def receita_do_destino(linha):
     return m.group(1) if m else ""
 
 
-def roda_receita(receita, cwd):
-    comando = receita.replace("<pasta desta skill>", PASTA_SKILL)
+def roda_receita(bash, receita, cwd):
+    comando = receita.replace("<pasta desta skill>", PASTA_SKILL_SH)
     env = dict(os.environ)
     env["PATH"] = PASTA_SKILL + os.pathsep + env.get("PATH", "")
-    r = subprocess.run(["bash", "-c", comando], cwd=cwd, env=env,
+    r = subprocess.run([bash, "-c", comando], cwd=cwd, env=env,
                        capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, start_new_session=True)
     saida = r.stdout.strip().splitlines()
     return (saida[-1] if saida else ""), r
@@ -73,6 +88,7 @@ class ArchifyDocVivaNaCasaVersionada(unittest.TestCase):
         self.assertEqual(len(viva), 1, "linha 'Documentação viva' da tabela")
         receita = receita_do_destino(viva[0])
         self.assertTrue(receita, "a coluna Destino da documentação viva perdeu a receita")
+        bash = bash_ou_pula(self)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
                            capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
@@ -80,7 +96,7 @@ class ArchifyDocVivaNaCasaVersionada(unittest.TestCase):
             with open(os.path.join(tmp, "docs", "architecture.md"), "w",
                       encoding="utf-8") as f:
                 f.write("---\nproject: x\n---\n# arquitetura\n")
-            destino, r = roda_receita(receita, tmp)
+            destino, r = roda_receita(bash, receita, tmp)
             esperado = os.path.realpath(os.path.join(tmp, "docs", "fluxos"))
             self.assertTrue(destino, "a receita não imprimiu destino: %r" % (r.stderr,))
             self.assertEqual(os.path.realpath(destino), esperado,
@@ -100,14 +116,15 @@ class ArchifyContaOsFluxosNaCasaDaDoc(unittest.TestCase):
         linhas = [ln for ln in texto.splitlines()
                   if ln.startswith("grep -c '^## '") and "runtime.md" in ln]
         self.assertEqual(len(linhas), 1, "a receita de contar fluxos sumiu ou duplicou")
-        receita = linhas[0].split("  # ")[0].replace("<pasta desta skill>", PASTA_SKILL)
+        receita = linhas[0].split("  # ")[0].replace("<pasta desta skill>", PASTA_SKILL_SH)
+        bash = bash_ou_pula(self)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
                            capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
             os.makedirs(os.path.join(tmp, "docs"))
             with open(os.path.join(tmp, "docs", "runtime.md"), "w", encoding="utf-8") as f:
                 f.write("---\nproject: x\n---\n## 1 · a\n## 2 · b\n")
-            r = subprocess.run(["bash", "-c", receita], cwd=tmp, capture_output=True,
+            r = subprocess.run([bash, "-c", receita], cwd=tmp, capture_output=True,
                                text=True, timeout=30, start_new_session=True, stdin=subprocess.DEVNULL)
             self.assertEqual(r.stdout.strip(), "2", "stderr: %r" % r.stderr)
 

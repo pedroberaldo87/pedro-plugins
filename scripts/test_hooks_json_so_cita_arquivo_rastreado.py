@@ -40,7 +40,9 @@ def fora_do_indice(raiz):
         plugin = os.path.dirname(os.path.dirname(hj))
         for cmd in comandos(hj):
             for ref in REF.findall(cmd):
-                rel = os.path.relpath(os.path.join(plugin, ref), raiz)
+                # barra normal: é a grafia do índice do git em qualquer sistema (no
+                # Windows o relpath devolve `plugins\p\…`)
+                rel = os.path.relpath(os.path.join(plugin, ref), raiz).replace(os.sep, "/")
                 r = subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=raiz,
                                    capture_output=True, text=True, stdin=subprocess.DEVNULL,
                                    start_new_session=True)

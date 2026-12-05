@@ -27,7 +27,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # O que os testes de ALVOS leem. Copiado uma vez para a pasta temporária.
 COPIA = (
-    "docs", "scripts", "plugins", "assets", ".github", ".claude-plugin",
+    "docs", "scripts", "plugins", "assets", ".github", ".claude-plugin", "_shared",
     "README.md", "README.pt-BR.md",
     ".claude/CLAUDE.md", ".claude/limites-aceitos.md", ".claude/stop-budget.baseline.json",
 )
@@ -187,7 +187,10 @@ def prepara(tmp):
     objetos = subprocess.run(["git", "-C", RAIZ, "rev-parse", "--git-path", "objects"],
                              capture_output=True, text=True, check=True,
                              start_new_session=True, stdin=subprocess.DEVNULL).stdout.strip()
-    with open(os.path.join(tmp, ".git", "objects", "info", "alternates"), "w") as f:
+    # newline="\n": no Windows o modo texto grava CRLF, e o git lê o "\r" como parte do
+    # caminho — o alternates não resolve e todo carimbo vira "não resolve para commit".
+    with open(os.path.join(tmp, ".git", "objects", "info", "alternates"), "w",
+              newline="\n") as f:
         f.write(os.path.join(RAIZ, objetos) + "\n")
     git("add", "-f", "--", *RASTREADOS)
 
