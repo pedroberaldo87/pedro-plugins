@@ -52,6 +52,14 @@ MUTACOES = [
      'case "$c" in /*|[A-Za-z]:/*) : ;;', 'case "$c" in /*) : ;;'),
 ]
 
+# Mutante EQUIVALENTE só no Windows: lá o caminho chega como "C:/…", e a subida para
+# sozinha no ponto fixo da linha seguinte (`dirname "C:/"` devolve "C:/"). Fora do
+# Windows o teste simula o drive com uma pasta literal "C:", onde `dirname "C:"` dá "."
+# e só esta linha segura a subida — então ela morde aqui e não lá (CI de 2026-12-05).
+SO_FORA_DO_WINDOWS = {"find_doc_up: para na raiz do drive"}
+if sys.platform == "win32":
+    MUTACOES = [m for m in MUTACOES if m[0] not in SO_FORA_DO_WINDOWS]
+
 
 def _arvore(mutacao=None):
     d = tempfile.mkdtemp(prefix="sentinel-mut-")
