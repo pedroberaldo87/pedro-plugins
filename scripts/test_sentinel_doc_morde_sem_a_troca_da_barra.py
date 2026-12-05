@@ -76,7 +76,7 @@ def _roda(mutacao=None):
         return None, erro
     try:
         p = subprocess.run(["bash", "scripts/test_sentinel_doc.sh"], cwd=d,
-                           capture_output=True, text=True, timeout=600)
+                           capture_output=True, text=True, timeout=600, stdin=subprocess.DEVNULL, start_new_session=True)
         falha = next((ln for ln in p.stdout.splitlines() if ln.startswith("FAIL")), "")
         return p.returncode, falha or p.stdout[-300:]
     finally:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A restrição 'geração de mídia pergunta provedor e teto de crédito' está MEDIDA.
 
-Defeito (AUD-K67): docs/constraints.md declara, como restrição dura, que provedor e
+Defeito (AUD-K67): docs/constraints.md declara, como restrição dura, que provedor e  (casa-ok: o caminho deste repositório é o assunto do teste)
 teto de crédito são perguntados no início de TODA rodada que gera imagem ou vídeo.
 Na geração da capa do README (sessão 1ab31c3a) o teto nunca foi perguntado e a troca
 Higgsfield -> Codex, por falta de crédito, foi feita sem pergunta. Nada registrava
@@ -10,7 +10,7 @@ isso: o item seguia como se cumprido.
 A medição é só LEITURA, nunca geração de mídia:
   1. .claude/limites-aceitos.md tem a seção que registra o item como VIOLADO no
      passado, com a prova (sessão + linhas) e o débito declarado.
-  2. docs/constraints.md (acordo aprovado) continua com o item e não é tocado.
+  2. docs/constraints.md (acordo aprovado) continua com o item e não é tocado.  (casa-ok: o caminho deste repositório é o assunto do teste)
   3. Se a transcrição da sessão existe nesta máquina, as linhas citadas dizem o
      que a seção afirma. Sem a transcrição (CI, outra máquina) essa parte é pulada,
      porque registro de trabalho não sobe para o git.

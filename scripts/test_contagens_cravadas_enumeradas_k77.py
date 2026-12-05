@@ -30,7 +30,7 @@ def ler(rel):
 def roda(cmd, shell=False):
     return subprocess.run(cmd if shell else ["python3", "-c", cmd], cwd=RAIZ, shell=shell,
                           executable="/bin/bash" if shell else None, capture_output=True,
-                          text=True, start_new_session=True)
+                          text=True, start_new_session=True, stdin=subprocess.DEVNULL)
 
 
 def fontes_vendoradas():
@@ -44,7 +44,7 @@ def fontes_vendoradas():
 class ContagensCravadasEnumeradas(unittest.TestCase):
     def test_runtime_orcamento_do_fim_de_turno_sem_6_de_6_e_com_o_comando(self):
         # AUD-K104: o parágrafo virou abertura + lista; lê o bloco até a linha em branco.
-        lns = ler("docs/runtime.md").splitlines()
+        lns = ler("docs/runtime.md").splitlines()  # casa-ok: teste deste repositório; o caminho é o dado do caso
         ini = next(i for i, ln in enumerate(lns) if ln.startswith("**Virou gate em 2026-08-02"))
         fim = next((j for j in range(ini, len(lns)) if not lns[j].strip()), len(lns))
         linha = "\n".join(lns[ini:fim])
@@ -64,7 +64,7 @@ class ContagensCravadasEnumeradas(unittest.TestCase):
         self.assertGreater(int(r.stdout.strip()), 0)
 
     def test_patterns_nao_crava_quantas_vezes_o_release_gate_chama_python3(self):
-        pat = ler("docs/patterns.md")
+        pat = ler("docs/patterns.md")  # casa-ok: teste deste repositório; o caminho é o dado do caso
         self.assertIn("`grep -c python3 .claude/hooks/release-gate.sh`", pat)
         self.assertIsNone(re.search(r"`grep -c python3[^`]*` → \*\*\d+\*\*", pat))
 

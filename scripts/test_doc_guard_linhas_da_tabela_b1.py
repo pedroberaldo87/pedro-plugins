@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A coluna "variável que recebe o campo" das tabelas B1/B2 do jq-pontos diz a verdade.
 
-docs/jq-pontos-de-decisao.md é doc autoral. Até 2026-12-05 a tabela cravava NÚMERO DE
+docs/jq-pontos-de-decisao.md é doc autoral. Até 2026-12-05 a tabela cravava NÚMERO DE  (casa-ok: o caminho deste repositório é o assunto do teste)
 LINHA do hook, que mudava a cada edição sem o comportamento mudar — e o conserto era
 dobrar o código para caber no número. Por decisão do dono, a coluna passou a nomear a
 variável que recebe o campo (`SESSION=`, `CMD=`). Este teste confere, linha a linha,

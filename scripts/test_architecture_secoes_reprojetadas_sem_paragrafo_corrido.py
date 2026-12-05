@@ -2,7 +2,7 @@
 """As seções de architecture.md re-projetadas em 32bcbfd1 não têm parágrafo corrido prolixo.
 
 Defeito (AUD-K60): a re-projeção de 2026-12-03 escreveu blocos de 8 a 27 linhas de texto
-corrido dentro das seções que tocou. `docs/quality-goals.md` (regime "constituição") pede
+corrido dentro das seções que tocou. `docs/quality-goals.md` (regime "constituição") pede  (casa-ok: o caminho deste repositório é o assunto do teste)
 doc de arquitetura "enxuto e escaneável; não admite prolixidade", e "informação técnica
 viaja em bullets". O fato continua inteiro, só muda de forma: frase de abertura curta e
 lista.

@@ -53,7 +53,7 @@ class RetratoDoFimDeTurno(unittest.TestCase):
                 if "stop-budget.baseline.json" in c]
         self.assertTrue(cmds, "A5a sem comando que leia o retrato")
         r = subprocess.run(cmds[0], shell=True, cwd=RAIZ, capture_output=True, text=True,
-                           timeout=30, start_new_session=True)
+                           timeout=30, start_new_session=True, stdin=subprocess.DEVNULL)
         self.assertEqual(r.returncode, 0, r.stderr)
         b = json.load(open(BASELINE, encoding="utf-8"))
         self.assertIn(str(b["total_linhas"]), r.stdout)

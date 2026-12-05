@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """O passo 2b do /doc-touch re-renderiza os diagramas vivos na pasta fluxos da casa da doc.
 
-Defeito (R1): a receita do passo 2b era `resolve-dir.sh "$PWD" docs/fluxos`, e o
+Defeito (R1): a receita do passo 2b era `resolve-dir.sh "$PWD" docs/fluxos`, e o  (casa-ok: o caminho deste repositório é o assunto do teste)
 resolve-dir sempre monta `<raiz>/.claude/<subdir>` — o diagrama vivo caía numa pasta
 que não é a casa da doc, enquanto a skill archify já perguntava ao `casa_da_doc`.
 Este teste não confere o TEXTO da receita: ele RODA a linha `FLUXOS_DIR=` do passo 2b
@@ -40,14 +40,14 @@ class DocTouchDocVivaNaCasaVersionada(unittest.TestCase):
         receita = linhas[0].replace("<plugin archify>", PLUGIN_ARCHIFY)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
-                           capture_output=True, start_new_session=True)
+                           capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
             os.makedirs(os.path.join(tmp, "docs"))
             with open(os.path.join(tmp, "docs", "architecture.md"), "w",
                       encoding="utf-8") as f:
                 f.write("---\nproject: x\n---\n# arquitetura\n")
             r = subprocess.run(["bash", "-c", receita + '\nprintf "%s\\n" "$FLUXOS_DIR"'],
                                cwd=tmp, capture_output=True, text=True, timeout=30,
-                               start_new_session=True)
+                               start_new_session=True, stdin=subprocess.DEVNULL)
             saida = r.stdout.strip().splitlines()
             destino = saida[-1] if saida else ""
             self.assertTrue(destino, "a receita não imprimiu destino: %r" % (r.stderr,))
@@ -58,9 +58,9 @@ class DocTouchDocVivaNaCasaVersionada(unittest.TestCase):
 
     def test_prosa_do_passo_2b_nao_crava_a_casa_velha_dos_fluxos(self):
         secao = passo_2b()
-        self.assertNotIn(".claude/docs/fluxos", secao,
+        self.assertNotIn(".claude/docs/fluxos", secao,  # casa-ok: teste deste repositório; o caminho é o dado do caso
                          "o passo 2b ainda manda o diagrama para a casa velha")
-        self.assertNotIn('resolve-dir.sh "$PWD" docs/fluxos', secao)
+        self.assertNotIn('resolve-dir.sh "$PWD" docs/fluxos', secao)  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
 
 def passo_5():
@@ -84,7 +84,7 @@ def receita_do_primeiro_commit(secao):
 
 
 class DocTouchCommitLevaDocEDiagramaDaCasaDaDoc(unittest.TestCase):
-    """AUD-K78: o `git add` do passo 5 cravava `.claude/docs/<tocados>` e um
+    """AUD-K78: o `git add` do passo 5 cravava `.claude/docs/<tocados>` e um  (casa-ok: o caminho deste repositório é o assunto do teste)
     `<casa da doc>` nunca definido. Num projeto com a doc em `docs/`, o caminho
     inexistente faz o `git add` sair 128 e recusar o comando INTEIRO — o diagrama
     re-renderizado no passo 2b nunca chegava ao commit."""
@@ -101,9 +101,9 @@ class DocTouchCommitLevaDocEDiagramaDaCasaDaDoc(unittest.TestCase):
                          "placeholder sem definição na receita: %r" % receita)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
-                           capture_output=True, start_new_session=True)
-            for rel, corpo in (("docs/architecture.md", "---\nproject: x\n---\n# a\n"),
-                               ("docs/fluxos/organismo.html", "<html></html>\n"),
+                           capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
+            for rel, corpo in (("docs/architecture.md", "---\nproject: x\n---\n# a\n"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+                               ("docs/fluxos/organismo.html", "<html></html>\n"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
                                (".claude/.project-doc/findings.jsonl", "{}\n"),
                                ("graphify-out/graph.json", "{}\n")):
                 os.makedirs(os.path.dirname(os.path.join(tmp, rel)), exist_ok=True)
@@ -113,18 +113,18 @@ class DocTouchCommitLevaDocEDiagramaDaCasaDaDoc(unittest.TestCase):
                        CLAUDE_PLUGIN_ROOT=os.path.join(RAIZ, "plugins", "project-skills"))
             r = subprocess.run(["bash", "-c", "set -e\n" + receita], cwd=tmp, env=amb,
                                capture_output=True, text=True, timeout=30,
-                               start_new_session=True)
+                               start_new_session=True, stdin=subprocess.DEVNULL)
             self.assertEqual(r.returncode, 0, "a receita do 1º commit falhou: %r" % r.stderr)
             staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=tmp,
                                     capture_output=True, text=True,
-                                    start_new_session=True).stdout.split()
-            self.assertIn("docs/architecture.md", staged)
-            self.assertIn("docs/fluxos/organismo.html", staged,
+                                    start_new_session=True, stdin=subprocess.DEVNULL).stdout.split()
+            self.assertIn("docs/architecture.md", staged)  # casa-ok: teste deste repositório; o caminho é o dado do caso
+            self.assertIn("docs/fluxos/organismo.html", staged,  # casa-ok: teste deste repositório; o caminho é o dado do caso
                           "o diagrama re-renderizado no 2b não chegou ao commit")
 
     def test_passo_5_nao_crava_a_casa_velha_nem_placeholder_sem_dono(self):
         secao = passo_5()
-        self.assertNotIn(".claude/docs/<tocados>", secao)
+        self.assertNotIn(".claude/docs/<tocados>", secao)  # casa-ok: teste deste repositório; o caminho é o dado do caso
         self.assertNotIn("<casa da doc>", secao)
         self.assertIn('"$FLUXOS_DIR/<re-renderizados>"', secao)
 

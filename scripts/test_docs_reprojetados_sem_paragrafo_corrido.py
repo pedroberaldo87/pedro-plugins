@@ -3,7 +3,7 @@
 
 Defeito (AUD-K61): a re-projeção de 2026-12-03 escreveu, em runtime.md, patterns.md,
 data-stores.md e no índice .claude/CLAUDE.md, parágrafos de 750 a 2000 caracteres numa
-linha só (ou 11 linhas seguidas) de informação técnica. `docs/quality-goals.md` pede que
+linha só (ou 11 linhas seguidas) de informação técnica. `docs/quality-goals.md` pede que  (casa-ok: o caminho deste repositório é o assunto do teste)
 informação técnica viaje em bullets. O fato continua inteiro, só muda de forma: frase de
 abertura curta e lista. É o irmão do AUD-K60 (architecture.md).
 
@@ -27,106 +27,106 @@ TETO_LINHAS = 7
 TETO_CARACTERES = 700  # o mesmo "~700 caracteres" que o irmão de architecture.md usa
 
 ALVOS = (
-    ("docs/runtime.md", "**O id vira nome de arquivo, então é texto do repositório"),
-    ("docs/runtime.md", "**Duas travas novas no pré-check (2026-11-11 e 2026-11-14).**"),
-    ("docs/runtime.md", "**Lista de confiança — o gate não executa teste de repositório"),
-    ("docs/runtime.md", "`posttooluse-doc-read.sh` (PostToolUse, matcher `Read`) escreve"),
-    ("docs/runtime.md", "**O \"uma vez por sessão\" mora numa pasta do USUÁRIO"),
-    ("docs/runtime.md", "**Desde 2026-11-14 a etapa 1 pergunta a classe do repositório"),
-    ("docs/patterns.md", "🔴 **Estado que mora DENTRO do projeto do usuário"),
-    ("docs/patterns.md", "**Quarta aplicação, 2026-08-21 (pente fino)"),
-    ("docs/patterns.md", "**Quinta aplicação, 2026-11-12: o temporário é compartilhado"),
-    ("docs/patterns.md", "🔴 **O juiz aninhado roda SEM ferramentas"),
-    ("docs/patterns.md", "Tudo é stdlib ou módulo-irmão do próprio plugin"),
-    ("docs/patterns.md", "Forma repetida [confirmado em `doc_lint.py:main`"),
-    ("docs/patterns.md", "🔴 **O corpo de um heredoc não é comando"),
-    ("docs/patterns.md", "**Os kill-switches de hoje**"),
-    ("docs/patterns.md", "Sem baseline os achados vivos são quase todos `R6`"),
-    ("docs/data-stores.md", "**O sétimo chegou em 2026-08-21 e JÁ ESTÁ RASTREADO"),
+    ("docs/runtime.md", "**O id vira nome de arquivo, então é texto do repositório"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Duas travas novas no pré-check (2026-11-11 e 2026-11-14).**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Lista de confiança — o gate não executa teste de repositório"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "`posttooluse-doc-read.sh` (PostToolUse, matcher `Read`) escreve"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**O \"uma vez por sessão\" mora numa pasta do USUÁRIO"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Desde 2026-11-14 a etapa 1 pergunta a classe do repositório"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **Estado que mora DENTRO do projeto do usuário"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "**Quarta aplicação, 2026-08-21 (pente fino)"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "**Quinta aplicação, 2026-11-12: o temporário é compartilhado"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **O juiz aninhado roda SEM ferramentas"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "Tudo é stdlib ou módulo-irmão do próprio plugin"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "Forma repetida [confirmado em `doc_lint.py:main`"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **O corpo de um heredoc não é comando"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "**Os kill-switches de hoje**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "Sem baseline os achados vivos são quase todos `R6`"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/data-stores.md", "**O sétimo chegou em 2026-08-21 e JÁ ESTÁ RASTREADO"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     (".claude/CLAUDE.md", "Marketplace **público** de plugins do Claude Code"),
     (".claude/CLAUDE.md", "Os diagramas de arquitetura vivem em três camadas"),
     (".claude/CLAUDE.md", "Grafo do marketplace em `graphify-out/`"),
     # AUD-K66: os blocos densos que sobraram fora dos alvos acima (4 linhas / 1900
     # caracteres no §7 de architecture.md; 900 caracteres numa linha nos dois README).
-    ("docs/architecture.md", "O mapa de hoje, medido pelos comandos acima"),
+    ("docs/architecture.md", "O mapa de hoje, medido pelos comandos acima"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     ("README.md", "Code that is truly common lives in `_shared/`"),
     ("README.pt-BR.md", "Código realmente comum mora em `_shared/`"),
     # AUD-K72: o resto dos parágrafos densos (mais de 7 linhas ou 700 caracteres) dos
     # docs minerados e do índice. As tabelas HTML da vitrine dos README não são prosa.
-    ("docs/runtime.md", "**Passo 0, desde 2026-08-02: o spec passa pela régua de form"),
-    ("docs/runtime.md", "**Passo 0b2, desde 2026-08-09: o parecer do juiz de clareza "),
-    ("docs/runtime.md", "**Passo 0c, desde 2026-08-21: página que pede aprovação de D"),
-    ("docs/runtime.md", "**Desde 2026-08-15 o plano é LIDO antes de a corrida acender"),
-    ("docs/runtime.md", "**E desde esta rodada a pendência declarada deixou de ser a "),
-    ("docs/runtime.md", "**E desde 2026-08-21 o mesmo relatório passou a guardar o TI"),
-    ("docs/runtime.md", "**Antes de decompor, a rodada 1 pergunta ao DISCO o que já p"),
-    ("docs/runtime.md", "**O ponto de salvamento diz QUAL bloco fechou e grava só o q"),
-    ("docs/runtime.md", "**A conferência final passou a rodar também na PARADA.**"),
-    ("docs/runtime.md", "**Rodada limpa virou CANDIDATA a fecho: entre ela e o `built"),
-    ("docs/runtime.md", "**E a lente E2E sem infra fecha DECLARADO, em vez de girar o"),
-    ("docs/runtime.md", "**Onda estéril ENCERRA a corrida.**"),
-    ("docs/runtime.md", "**O VIGIA DEIXOU DE MEDIR TEMPO — o script não tem relógio ("),
-    ("docs/runtime.md", "**A LEVA TAMBÉM TEM TETO, e o excedente é fila — não falha.*"),
-    ("docs/runtime.md", "**O diagnóstico de tarefa-presa virou LAÇO, não parecer únic"),
-    ("docs/runtime.md", "**A frente ganhou uma TERCEIRA pergunta, e ela roda fora da "),
-    ("docs/runtime.md", "**A medição de PROJETO saiu do julgamento de PLANO, e a fron"),
-    ("docs/runtime.md", "**E a completude passou a contar só o que ainda está VIVO.**"),
-    ("docs/runtime.md", "**A missão passou a se MEDIR ao fim, e a medição tem freio.*"),
-    ("docs/runtime.md", "**A missão ganhou VIGÍLIA, e ela nasce e morre com o sinal d"),
-    ("docs/runtime.md", "**E desde 2026-08-21 a seção de problemas do relatório deixo"),
-    ("docs/runtime.md", "**E a rodada de autópsia não toca o projeto que audita — nem"),
-    ("docs/runtime.md", "🔴 **Três voltaram a nascer ligados em 2026-08-08, e os três "),
-    ("docs/runtime.md", "⚠️ **Payload sem `session_id` LIBERA — o sentinela \"unknown\""),
-    ("docs/runtime.md", "**A recusa fala em cabeçalho + bullets desde 2026-08-21** (`"),
-    ("docs/runtime.md", "⚠️ **O total desta rodada CAIU, e a queda é informação, não "),
-    ("docs/runtime.md", "O guard de busca: kill-switch `GRAPHIFY_GATE=0` antes do std"),
-    ("docs/runtime.md", "Até a v1.3.8 a regra era \"suíte viva no fim do turno é lixo "),
-    ("docs/runtime.md", "⚠️ **O estado NASCE numa pasta NEUTRA — `~/.claude/andamento"),
-    ("docs/runtime.md", "⚠️ **O sinal tem TRÊS quem-apaga, e a terceira nasceu de cin"),
-    ("docs/runtime.md", "🔴 **E o quem-apaga (2) apagava missão VIVA — a assimetria se"),
-    ("docs/runtime.md", "⚠️ **E a barra anda DENTRO da onda.**"),
-    ("docs/runtime.md", "**A trava do briefing contaminado (v0.5.0).**"),
-    ("docs/runtime.md", "**A pergunta é do disco.**"),
-    ("docs/runtime.md", "**A trava anti-medida deixou de ser só do juiz (v0.10.0).**"),
-    ("docs/runtime.md", "**A abertura passou a recusar eixo-receita (v0.5.0).**"),
-    ("docs/runtime.md", "**A missão sobrevive ao fim da sessão (v0.4.2).**"),
-    ("docs/runtime.md", "Campos da saída:"),
-    ("docs/runtime.md", "**O bloco de lacuna PARA o preâmbulo.**"),
-    ("docs/runtime.md", "**Desde 2026-08-15 a entrevista não faz mais pergunta em bra"),
-    ("docs/runtime.md", "**E a etapa não fecha mais sem separar o que o dono decidiu "),
-    ("docs/runtime.md", "**A marca é a MESMA do shell, e é aí que o mecanismo se prov"),
-    ("docs/runtime.md", "**A ida ao mapa da régua, dentro da skill `plan`, ganhou cob"),
-    ("docs/patterns.md", "⚠️ **Fail-open MUDO é o único proibido — e isso vale também "),
-    ("docs/patterns.md", "✅ **A segunda não tinha conserto de código, e virou uma régu"),
-    ("docs/patterns.md", "🔴 **E este par virou o exemplo mais limpo do §1.14 ao contrá"),
-    ("docs/patterns.md", "⚠️ **\"Ligado ou desligado\" é pouco: o flag do scope-cop é te"),
-    ("docs/patterns.md", "**A FORMA da recusa também é convenção desde 2026-08-21 (pen"),
-    ("docs/patterns.md", "⚠️ **Quando os dois lados falam LINGUAGENS diferentes, \"uma "),
-    ("docs/patterns.md", "🔴 **E a divergência apareceu justamente onde o teste não olh"),
-    ("docs/patterns.md", "O primeiro é o mais caro, e é o que o §1.7 já ensina com out"),
-    ("docs/patterns.md", "⚠️ **A colheita do lixeiro no Windows tem causa medida e con"),
-    ("docs/patterns.md", "O motivo é mecânico, não estético: quem cobra o formato é `p"),
-    ("docs/patterns.md", "🔴 **O terceiro estreitamento apagou uma conferência inteira "),
-    ("docs/patterns.md", "🔴 **O veredito do juiz virou PÁGINA, e o `validate` impede q"),
-    ("docs/patterns.md", "⚠️ **E o check varre o repositório INTEIRO, não o que está s"),
-    ("docs/patterns.md", "✅ **A terceira forma da mesma régua: quando o que se repete "),
-    ("docs/patterns.md", "✅ **As três formas viraram premissa escrita, com cobrador — "),
-    ("docs/patterns.md", "**Desde 2026-08-10 o caminho de INSTALAÇÃO segue a mesma inv"),
-    ("docs/patterns.md", "Quem avisa é `.claude/hooks/sessionstart-avisa-cadeia.sh`, u"),
-    ("docs/patterns.md", "**Todo achado sai com o PAR DE CITAÇÕES — `who` que resolve "),
-    ("docs/patterns.md", "⚠️ **Harness de mutação cresce por MULTIPLICAÇÃO, e o teto d"),
-    ("docs/patterns.md", "⚠️ **A suíte mede a FUNÇÃO, e o defeito mora na COSTURA — fo"),
-    ("docs/patterns.md", "⚠️ **A disputa se conserta na CASA, não na ordem — e desde 2"),
-    ("docs/patterns.md", "⚠️ **E instabilidade virou coisa MEDIDA, não impressão.**"),
-    ("docs/architecture.md", "O problema, medido no cabeçalho: **`git branch --merged` men"),
-    ("docs/architecture.md", "Campos da saída:"),
-    ("docs/architecture.md", "⚠️ **Mas ausência deixou de ser rodapé: desde 2026-08-12 ela"),
-    ("docs/architecture.md", "⚠️ **E o bloco não é só aviso: ele PARA a missão.**"),
-    ("docs/architecture.md", "Um god node deste grafo merece leitura como sintoma, não com"),
-    ("docs/architecture.md", "`ferramentas_externas.itens` lista binários que **plugins de"),
+    ("docs/runtime.md", "**Passo 0, desde 2026-08-02: o spec passa pela régua de form"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Passo 0b2, desde 2026-08-09: o parecer do juiz de clareza "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Passo 0c, desde 2026-08-21: página que pede aprovação de D"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Desde 2026-08-15 o plano é LIDO antes de a corrida acender"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E desde esta rodada a pendência declarada deixou de ser a "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E desde 2026-08-21 o mesmo relatório passou a guardar o TI"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Antes de decompor, a rodada 1 pergunta ao DISCO o que já p"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**O ponto de salvamento diz QUAL bloco fechou e grava só o q"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A conferência final passou a rodar também na PARADA.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Rodada limpa virou CANDIDATA a fecho: entre ela e o `built"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E a lente E2E sem infra fecha DECLARADO, em vez de girar o"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Onda estéril ENCERRA a corrida.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**O VIGIA DEIXOU DE MEDIR TEMPO — o script não tem relógio ("),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A LEVA TAMBÉM TEM TETO, e o excedente é fila — não falha.*"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**O diagnóstico de tarefa-presa virou LAÇO, não parecer únic"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A frente ganhou uma TERCEIRA pergunta, e ela roda fora da "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A medição de PROJETO saiu do julgamento de PLANO, e a fron"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E a completude passou a contar só o que ainda está VIVO.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A missão passou a se MEDIR ao fim, e a medição tem freio.*"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A missão ganhou VIGÍLIA, e ela nasce e morre com o sinal d"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E desde 2026-08-21 a seção de problemas do relatório deixo"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E a rodada de autópsia não toca o projeto que audita — nem"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "🔴 **Três voltaram a nascer ligados em 2026-08-08, e os três "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "⚠️ **Payload sem `session_id` LIBERA — o sentinela \"unknown\""),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A recusa fala em cabeçalho + bullets desde 2026-08-21** (`"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "⚠️ **O total desta rodada CAIU, e a queda é informação, não "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "O guard de busca: kill-switch `GRAPHIFY_GATE=0` antes do std"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "Até a v1.3.8 a regra era \"suíte viva no fim do turno é lixo "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "⚠️ **O estado NASCE numa pasta NEUTRA — `~/.claude/andamento"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "⚠️ **O sinal tem TRÊS quem-apaga, e a terceira nasceu de cin"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "🔴 **E o quem-apaga (2) apagava missão VIVA — a assimetria se"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "⚠️ **E a barra anda DENTRO da onda.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A trava do briefing contaminado (v0.5.0).**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A pergunta é do disco.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A trava anti-medida deixou de ser só do juiz (v0.10.0).**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A abertura passou a recusar eixo-receita (v0.5.0).**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A missão sobrevive ao fim da sessão (v0.4.2).**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "Campos da saída:"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**O bloco de lacuna PARA o preâmbulo.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**Desde 2026-08-15 a entrevista não faz mais pergunta em bra"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**E a etapa não fecha mais sem separar o que o dono decidiu "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A marca é a MESMA do shell, e é aí que o mecanismo se prov"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/runtime.md", "**A ida ao mapa da régua, dentro da skill `plan`, ganhou cob"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **Fail-open MUDO é o único proibido — e isso vale também "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "✅ **A segunda não tinha conserto de código, e virou uma régu"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **E este par virou o exemplo mais limpo do §1.14 ao contrá"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **\"Ligado ou desligado\" é pouco: o flag do scope-cop é te"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "**A FORMA da recusa também é convenção desde 2026-08-21 (pen"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **Quando os dois lados falam LINGUAGENS diferentes, \"uma "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **E a divergência apareceu justamente onde o teste não olh"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "O primeiro é o mais caro, e é o que o §1.7 já ensina com out"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **A colheita do lixeiro no Windows tem causa medida e con"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "O motivo é mecânico, não estético: quem cobra o formato é `p"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **O terceiro estreitamento apagou uma conferência inteira "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "🔴 **O veredito do juiz virou PÁGINA, e o `validate` impede q"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **E o check varre o repositório INTEIRO, não o que está s"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "✅ **A terceira forma da mesma régua: quando o que se repete "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "✅ **As três formas viraram premissa escrita, com cobrador — "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "**Desde 2026-08-10 o caminho de INSTALAÇÃO segue a mesma inv"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "Quem avisa é `.claude/hooks/sessionstart-avisa-cadeia.sh`, u"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "**Todo achado sai com o PAR DE CITAÇÕES — `who` que resolve "),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **Harness de mutação cresce por MULTIPLICAÇÃO, e o teto d"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **A suíte mede a FUNÇÃO, e o defeito mora na COSTURA — fo"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **A disputa se conserta na CASA, não na ordem — e desde 2"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/patterns.md", "⚠️ **E instabilidade virou coisa MEDIDA, não impressão.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/architecture.md", "O problema, medido no cabeçalho: **`git branch --merged` men"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/architecture.md", "Campos da saída:"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/architecture.md", "⚠️ **Mas ausência deixou de ser rodapé: desde 2026-08-12 ela"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/architecture.md", "⚠️ **E o bloco não é só aviso: ele PARA a missão.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/architecture.md", "Um god node deste grafo merece leitura como sintoma, não com"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    ("docs/architecture.md", "`ferramentas_externas.itens` lista binários que **plugins de"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     (".claude/CLAUDE.md", "**Quem cobra:** `scripts/public_repo_check.py` (checagem H d"),
     # AUD-K104: escapou dos ALVOS acima (953 caracteres numa linha só).
-    ("docs/runtime.md", "**Virou gate em 2026-08-02, e barra a DERIVA, não o número.**"),
+    ("docs/runtime.md", "**Virou gate em 2026-08-02, e barra a DERIVA, não o número.**"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
 )
 
 # AUD-C96: arquivos varridos INTEIROS, não só pelos começos de ALVOS. Hoje nenhum
@@ -134,8 +134,8 @@ ALVOS = (
 # (ALVOS só enxerga o que já foi reescrito; um parágrafo novo ficava invisível).
 # AUD-K104: o mesmo vale para os outros docs gerados — um parágrafo de runtime.md
 # passou do teto sem estar em ALVOS. Os README ficam de fora (tabelas HTML da vitrine).
-VARRIDOS_INTEIROS = ("docs/durability.md", ".claude/CLAUDE.md", "docs/runtime.md",
-                     "docs/patterns.md", "docs/architecture.md", "docs/data-stores.md")
+VARRIDOS_INTEIROS = ("docs/durability.md", ".claude/CLAUDE.md", "docs/runtime.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
+                     "docs/patterns.md", "docs/architecture.md", "docs/data-stores.md")  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
 
 def medida(linhas, ancora):

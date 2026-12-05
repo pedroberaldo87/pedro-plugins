@@ -75,7 +75,7 @@ def test_amostra_remedida_quando_as_paginas_estao_no_disco():
         [sys.executable, os.path.join(RAIZ, "plugins/visual/lib/regua_audit.py"),
          "paginas", "--json", "--todos", "--dir", visual],
         capture_output=True, text=True, start_new_session=True,
-    )
+        stdin=subprocess.DEVNULL)
     paginas = {os.path.basename(p["arquivo"]): p["violacoes"] for p in json.loads(r.stdout)}
     for p in PAGINAS:
         assert p in paginas, f"{p} não foi medida"

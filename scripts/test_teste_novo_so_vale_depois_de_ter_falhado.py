@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Teste novo só vale depois de ter falhado: cada um fica vermelho sob a mutação dele.
 
-Defeito (AUD-K74): docs/constraints.md declara como restrição dura que "teste que nasce
+Defeito (AUD-K74): docs/constraints.md declara como restrição dura que "teste que nasce  (casa-ok: o caminho deste repositório é o assunto do teste)
 verde não provou que mede; a mutação que o derruba entra junto com ele". Os testes
 novos desta rodada (ALVOS) não traziam a prova: vários só conferem o arquivo real e,
 se o detector estivesse quebrado, seguiriam verdes sem medir nada.
@@ -40,29 +40,29 @@ APAGAR = object()  # mutação que tira o arquivo inteiro
 # invariante do teste declara; o trecho original tem que existir, senão a mutação seria
 # um no-op e o vermelho não provaria nada.
 MUTACOES = {
-    # a receita antiga imprime <raiz>/.claude/docs/fluxos, não a casa da doc
+    # a receita antiga imprime <raiz>/.claude/docs/fluxos, não a casa da doc  # casa-ok: teste deste repositório; o caminho é o dado do caso
     "test_archify_doc_viva_nasce_na_casa_versionada": (
         "plugins/archify/skills/archify/SKILL.md",
         '`. "<pasta desta skill>/lib-casa-da-doc.sh" && casa_da_doc '
         '"$(git rev-parse --show-toplevel)" fluxos`',
-        '`resolve-dir.sh "$PWD" docs/fluxos`'),
+        '`resolve-dir.sh "$PWD" docs/fluxos`'),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     # parágrafo corrido de 8 linhas numa seção re-projetada
     "test_architecture_secoes_reprojetadas_sem_paragrafo_corrido": (
-        "docs/architecture.md", "## 1. Visão geral\n",
+        "docs/architecture.md", "## 1. Visão geral\n",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "## 1. Visão geral\n\n" + "frase corrida.\n" * 8 + "\n"),
     # carimbo de volta no commit apagado na reescrita do histórico
     "test_carimbo_de_revisao_aponta_commit_vivo": (
-        "docs/constituicao.md", "generated-commit: abc1ef3e",
+        "docs/constituicao.md", "generated-commit: abc1ef3e",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "generated-commit: 47e05c1718f1efec75015dbeb052b61175d91af4"),
     # número do retrato cravado de volta na A5a
     "test_data_stores_retrato_do_fim_de_turno": (
-        "docs/data-stores.md",
+        "docs/data-stores.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "### A5a · `.claude/stop-budget.baseline.json` — o retrato do CUSTO do fim de turno\n",
         "### A5a · `.claude/stop-budget.baseline.json` — o retrato do CUSTO do fim de turno\n"
         "\nO retrato tem **908 bytes**.\n"),
     # capítulo 25 de runtime.md sem o fluxo-<slug>.html dele
     "test_diagramas_acompanham_a_doc": (
-        "docs/fluxos/fluxo-trava-pr-externo.html", None, APAGAR),
+        "docs/fluxos/fluxo-trava-pr-externo.html", None, APAGAR),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     # a variável que a tabela B cita deixa de receber o campo no hook
     "test_doc_guard_linhas_da_tabela_b1": (
         "plugins/guardrails/hooks/scope-cop.sh",
@@ -70,7 +70,7 @@ MUTACOES = {
         'OUTRO_SID="$(hj_campo "$INPUT" session_id)"'),
     # contagem sem o comando ao lado num doc re-projetado
     "test_docs_reprojetados_sem_contagem_cravada": (
-        "docs/runtime.md", "## 12 · Guardrails: o que acontece a cada Edit/Write\n",
+        "docs/runtime.md", "## 12 · Guardrails: o que acontece a cada Edit/Write\n",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "## 12 · Guardrails: o que acontece a cada Edit/Write\n\nHoje são 14 plugins.\n"),
     # o bloco do _shared/ volta a ser linha corrida de mais de 700 caracteres
     "test_docs_reprojetados_sem_paragrafo_corrido": (
@@ -79,7 +79,7 @@ MUTACOES = {
     # o índice volta a cravar o número ao lado do comando
     "test_indice_sem_contagem_de_fluxos": (
         ".claude/CLAUDE.md", "## Diagramas (archify)\n",
-        "## Diagramas (archify)\n\n`grep -c '^## ' docs/runtime.md` devolve 26.\n"),
+        "## Diagramas (archify)\n\n`grep -c '^## ' docs/runtime.md` devolve 26.\n"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     # o registro da violação perde a seção
     "test_midia_violacao_da_restricao_registrada": (
         ".claude/limites-aceitos.md", "## Geração de mídia sem perguntar provedor e teto",
@@ -100,7 +100,7 @@ MUTACOES = {
         "It ships 25 independent plugins.\n\nCode that is truly common lives in"),
     # o capítulo do guardrails volta a cravar quantos hooks registra
     "test_runtime_guardrails_contagem_de_hooks": (
-        "docs/runtime.md", "## 12 · Guardrails: o que acontece a cada Edit/Write\n",
+        "docs/runtime.md", "## 12 · Guardrails: o que acontece a cada Edit/Write\n",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "## 12 · Guardrails: o que acontece a cada Edit/Write\n\nRegistra 5 hooks.\n"),
 }
 
@@ -109,7 +109,7 @@ MUTACOES = {
 MUTACOES_EXTRAS = (
     # o card do branches perde o src: a vitrine fica com cinco prints
     ("test_pagina_de_apresentacao", (
-        "README.md", '<img src="docs/screenshots/branches.png"', "<img")),
+        "README.md", '<img src="docs/screenshots/branches.png"', "<img")),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     # o print do slides perde o alt
     ("test_pagina_de_apresentacao", (
         "README.md", ' alt="A slide from a deck', ' data-x="A slide from a deck')),
@@ -132,11 +132,11 @@ _DUR = "## 1 · O mecanismo: git + o remote no GitHub. Só isso.\n"
 _IDX = "## Diagramas (archify)\n"
 MUTACOES_EXTRAS += (
     ("test_docs_reprojetados_sem_paragrafo_corrido", (
-        "docs/durability.md", _DUR, _DUR + "\n" + "frase corrida." * 60 + "\n")),
+        "docs/durability.md", _DUR, _DUR + "\n" + "frase corrida." * 60 + "\n")),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     ("test_docs_reprojetados_sem_paragrafo_corrido", (
         ".claude/CLAUDE.md", _IDX, _IDX + "\n" + "frase corrida." * 60 + "\n")),
     ("test_docs_reprojetados_sem_contagem_cravada", (
-        "docs/durability.md", _DUR, _DUR + "\nHoje são 14 plugins.\n")),
+        "docs/durability.md", _DUR, _DUR + "\nHoje são 14 plugins.\n")),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     ("test_docs_reprojetados_sem_contagem_cravada", (
         ".claude/CLAUDE.md", _IDX, _IDX + "\nHoje são 14 plugins.\n")),
 )
@@ -146,10 +146,10 @@ MUTACOES_EXTRAS += (
 # sha que não resolve para commit nenhum (na constituição).
 MUTACOES_EXTRAS += (
     ("test_carimbo_de_revisao_aponta_commit_vivo", (
-        "docs/jq-pontos-de-decisao.md", "generated-commit: d73095a9",
+        "docs/jq-pontos-de-decisao.md", "generated-commit: d73095a9",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "generated-commit: 47e05c1718f1efec75015dbeb052b61175d91af4")),
     ("test_carimbo_de_revisao_aponta_commit_vivo", (
-        "docs/constituicao.md", "generated-commit: abc1ef3e",
+        "docs/constituicao.md", "generated-commit: abc1ef3e",  # casa-ok: teste deste repositório; o caminho é o dado do caso
         "generated-commit: deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")),
 )
 
@@ -181,11 +181,12 @@ def prepara(tmp):
         else:
             shutil.copy2(orig, dest)
     git = lambda *a: subprocess.run(["git", "-C", tmp] + list(a), check=True,  # noqa: E731
-                                    capture_output=True, start_new_session=True)
+                                    capture_output=True, start_new_session=True,
+                                    stdin=subprocess.DEVNULL)
     git("init", "-q")
     objetos = subprocess.run(["git", "-C", RAIZ, "rev-parse", "--git-path", "objects"],
                              capture_output=True, text=True, check=True,
-                             start_new_session=True).stdout.strip()
+                             start_new_session=True, stdin=subprocess.DEVNULL).stdout.strip()
     with open(os.path.join(tmp, ".git", "objects", "info", "alternates"), "w") as f:
         f.write(os.path.join(RAIZ, objetos) + "\n")
     git("add", "-f", "--", *RASTREADOS)
@@ -310,7 +311,7 @@ class TesteNovoSoValeDepoisDeTerFalhado(unittest.TestCase):
         muts = [m for t, m in MUTACOES_EXTRAS if t == "test_carimbo_de_revisao_aponta_commit_vivo"]
         muts.append(MUTACOES["test_carimbo_de_revisao_aponta_commit_vivo"])
         apagado = "47e05c1718f1efec75015dbeb052b61175d91af4"
-        for doc in ("docs/constituicao.md", "docs/jq-pontos-de-decisao.md"):
+        for doc in ("docs/constituicao.md", "docs/jq-pontos-de-decisao.md"):  # casa-ok: teste deste repositório; o caminho é o dado do caso
             with self.subTest(doc=doc):
                 self.assertTrue(any(m[0] == doc and apagado in m[2] for m in muts),
                                 "sem mutação de sha apagado em %s" % doc)
@@ -341,7 +342,7 @@ class TesteNovoSoValeDepoisDeTerFalhado(unittest.TestCase):
         for teste in ("test_docs_reprojetados_sem_paragrafo_corrido",
                       "test_docs_reprojetados_sem_contagem_cravada"):
             arquivos = {m[0] for t, m in MUTACOES_EXTRAS if t == teste}
-            for rel in ("docs/durability.md", ".claude/CLAUDE.md"):
+            for rel in ("docs/durability.md", ".claude/CLAUDE.md"):  # casa-ok: teste deste repositório; o caminho é o dado do caso
                 with self.subTest(teste=teste, arquivo=rel):
                     self.assertIn(rel, arquivos, "%s sem mutação em %s" % (teste, rel))
                     mutacao = [m for t, m in MUTACOES_EXTRAS if t == teste and m[0] == rel][0]

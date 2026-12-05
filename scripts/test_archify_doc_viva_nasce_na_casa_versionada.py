@@ -6,7 +6,7 @@ para `resolve-dir.sh "$PWD" archify` (`.claude/archify/`, pasta de sessão gitig
 inclusive organismo/app-/fluxo-. A decisão do dono (2026-08-13) pôs essas três camadas
 na casa versionada da doc; `.claude/archify/` ficou só para o diagrama avulso de sessão.
 
-Defeito (R1): a receita seguinte, `resolve-dir.sh "$PWD" docs/fluxos`, também errava o
+Defeito (R1): a receita seguinte, `resolve-dir.sh "$PWD" docs/fluxos`, também errava o  (casa-ok: o caminho deste repositório é o assunto do teste)
 alvo — o resolve-dir sempre monta `<raiz>/.claude/<subdir>`, então o diagrama vivo caía
 numa pasta que não é a casa da doc. Este teste não confere o TEXTO da receita: ele RODA
 a receita da linha 'Documentação viva' num repositório temporário com a doc em `docs/`
@@ -48,7 +48,7 @@ def roda_receita(receita, cwd):
     env = dict(os.environ)
     env["PATH"] = PASTA_SKILL + os.pathsep + env.get("PATH", "")
     r = subprocess.run(["bash", "-c", comando], cwd=cwd, env=env,
-                       capture_output=True, text=True, timeout=30)
+                       capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL, start_new_session=True)
     saida = r.stdout.strip().splitlines()
     return (saida[-1] if saida else ""), r
 
@@ -75,7 +75,7 @@ class ArchifyDocVivaNaCasaVersionada(unittest.TestCase):
         self.assertTrue(receita, "a coluna Destino da documentação viva perdeu a receita")
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
-                           capture_output=True, start_new_session=True)
+                           capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
             os.makedirs(os.path.join(tmp, "docs"))
             with open(os.path.join(tmp, "docs", "architecture.md"), "w",
                       encoding="utf-8") as f:
@@ -89,26 +89,26 @@ class ArchifyDocVivaNaCasaVersionada(unittest.TestCase):
 
 
 class ArchifyContaOsFluxosNaCasaDaDoc(unittest.TestCase):
-    """AUD-K78: o passo 'Função principal' contava os fluxos em `.claude/docs/runtime.md`
+    """AUD-K78: o passo 'Função principal' contava os fluxos em `.claude/docs/runtime.md`  (casa-ok: o caminho deste repositório é o assunto do teste)
     cravado — num projeto com a doc em `docs/` o grep não acha o arquivo e a camada de
     fluxo nunca nasce."""
 
     def test_receita_de_contar_fluxos_rodada_num_repo_com_doc_em_docs_conta_os_capitulos(self):
         with open(SKILL, encoding="utf-8") as f:
             texto = f.read()
-        self.assertNotIn(".claude/docs/runtime.md", texto)
+        self.assertNotIn(".claude/docs/runtime.md", texto)  # casa-ok: teste deste repositório; o caminho é o dado do caso
         linhas = [ln for ln in texto.splitlines()
                   if ln.startswith("grep -c '^## '") and "runtime.md" in ln]
         self.assertEqual(len(linhas), 1, "a receita de contar fluxos sumiu ou duplicou")
         receita = linhas[0].split("  # ")[0].replace("<pasta desta skill>", PASTA_SKILL)
         with tempfile.TemporaryDirectory() as tmp:
             subprocess.run(["git", "init", "-q", tmp], check=True,
-                           capture_output=True, start_new_session=True)
+                           capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
             os.makedirs(os.path.join(tmp, "docs"))
             with open(os.path.join(tmp, "docs", "runtime.md"), "w", encoding="utf-8") as f:
                 f.write("---\nproject: x\n---\n## 1 · a\n## 2 · b\n")
             r = subprocess.run(["bash", "-c", receita], cwd=tmp, capture_output=True,
-                               text=True, timeout=30, start_new_session=True)
+                               text=True, timeout=30, start_new_session=True, stdin=subprocess.DEVNULL)
             self.assertEqual(r.stdout.strip(), "2", "stderr: %r" % r.stderr)
 
 

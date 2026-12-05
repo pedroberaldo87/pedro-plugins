@@ -35,7 +35,7 @@ def ler(rel):
 
 def resolve(sha):
     r = subprocess.run(["git", "-C", RAIZ, "cat-file", "-e", sha + "^{commit}"],
-                       capture_output=True, start_new_session=True)
+                       capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
     return r.returncode == 0
 
 
@@ -70,25 +70,25 @@ class RetratosVencidos(unittest.TestCase):
         self.assertEqual(shas_mortos(ler(".claude/CLAUDE.md")), [])
 
     def test_data_stores_regiao_a_so_cita_sha_que_resolve_ou_rotulado(self):
-        self.assertEqual(shas_mortos(regiao_a(ler("docs/data-stores.md"))), [])
+        self.assertEqual(shas_mortos(regiao_a(ler("docs/data-stores.md"))), [])  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
     def test_data_stores_a2_so_cita_sha_que_resolve_ou_rotulado(self):
-        self.assertEqual(shas_mortos(secao_a2(ler("docs/data-stores.md"))), [])
+        self.assertEqual(shas_mortos(secao_a2(ler("docs/data-stores.md"))), [])  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
     def test_a2_nao_crava_o_retrato_do_ledger(self):
-        a2 = secao_a2(ler("docs/data-stores.md"))
+        a2 = secao_a2(ler("docs/data-stores.md"))  # casa-ok: teste deste repositório; o caminho é o dado do caso
         self.assertIsNone(re.search(r"dict com \d+ entradas", a2))
         self.assertIsNone(re.search(r"last_commit\s+\"[0-9a-f]{7,40}\"", a2))
 
     def test_a2_traz_o_comando_que_le_o_ledger_real(self):
-        a2 = secao_a2(ler("docs/data-stores.md"))
+        a2 = secao_a2(ler("docs/data-stores.md"))  # casa-ok: teste deste repositório; o caminho é o dado do caso
         m = re.search(r"python3 -c \"([^\"]*ledger\.json[^\"]*)\"", a2)
         self.assertIsNotNone(m, "A2 sem o python3 -c que lê o ledger")
         ledger = os.path.join(RAIZ, ".claude/.project-doc/ledger.json")
         if not os.path.exists(ledger):
             self.skipTest("ledger é gitignorado; ausente nesta máquina")
         r = subprocess.run(["python3", "-c", m.group(1)], cwd=RAIZ, capture_output=True,
-                           text=True, start_new_session=True)
+                           text=True, start_new_session=True, stdin=subprocess.DEVNULL)
         self.assertEqual(r.returncode, 0, r.stderr)
         with open(ledger, encoding="utf-8") as f:
             d = json.load(f)
@@ -96,7 +96,7 @@ class RetratosVencidos(unittest.TestCase):
         self.assertIn(d["last_commit"], r.stdout)
 
     def test_patterns_contagens_do_release_gate_batem_com_grep_de_hoje(self):
-        pat = ler("docs/patterns.md")
+        pat = ler("docs/patterns.md")  # casa-ok: teste deste repositório; o caminho é o dado do caso
         gate = ler(".claude/hooks/release-gate.sh").splitlines()
         m = re.search(r"`grep -c jq[^`]*` → \*\*(\d+)\*\*", pat)
         self.assertIsNotNone(m, "patterns.md sem a contagem de jq")

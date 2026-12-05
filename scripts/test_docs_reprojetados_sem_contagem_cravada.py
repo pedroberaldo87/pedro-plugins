@@ -18,11 +18,11 @@ import desacoplamento_check  # noqa: E402
 
 REPROJETADOS = (
     ".claude/CLAUDE.md",
-    "docs/architecture.md",
-    "docs/patterns.md",
-    "docs/runtime.md",
-    "docs/data-stores.md",
-    "docs/durability.md",
+    "docs/architecture.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    "docs/patterns.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    "docs/runtime.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    "docs/data-stores.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
+    "docs/durability.md",  # casa-ok: teste deste repositório; o caminho é o dado do caso
     "README.md",
     "README.pt-BR.md",
 )

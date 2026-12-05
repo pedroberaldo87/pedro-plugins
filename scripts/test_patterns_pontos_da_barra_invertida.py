@@ -76,7 +76,7 @@ class PatternsNomeiaPontosDaBarraInvertida(unittest.TestCase):
             achados.add(var)
         self.assertEqual(achados, set(PONTOS),
                          "pontos de troca do guarda mudaram; atualize o parágrafo de "
-                         "docs/patterns.md e este teste: %r" % sorted(achados))
+                         "docs/patterns.md e este teste: %r" % sorted(achados))  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
         paragrafo = bloco_das_normalizacoes()
         self.assertTrue(paragrafo, "parágrafo das três normalizações sumiu de patterns.md")

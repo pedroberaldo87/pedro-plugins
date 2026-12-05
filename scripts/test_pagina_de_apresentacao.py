@@ -169,10 +169,10 @@ def test_tirar_cada_item_deixa_vermelho():
         ("pt", "[Vitrine](#vitrine) · ", "", "navegacao@pt"),
         ("en", ESTRELA["en"], "a fork", "pedido-de-estrela@en"),
         ("pt", ESTRELA["pt"], "um fork", "pedido-de-estrela@pt"),
-        ("en", "docs/screenshots/sec.png", "docs/screenshots/sumiu.png", "vitrine-6-imagens@en"),
-        ("pt", "docs/screenshots/sec.png", "docs/screenshots/sumiu.png", "vitrine-6-imagens@pt"),
-        ("en", '<img src="docs/screenshots/branches.png"', "<img", "vitrine-6-imagens@en"),
-        ("pt", '<img src="docs/screenshots/branches.png"', "<img", "vitrine-6-imagens@pt"),
+        ("en", "docs/screenshots/sec.png", "docs/screenshots/sumiu.png", "vitrine-6-imagens@en"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+        ("pt", "docs/screenshots/sec.png", "docs/screenshots/sumiu.png", "vitrine-6-imagens@pt"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+        ("en", '<img src="docs/screenshots/branches.png"', "<img", "vitrine-6-imagens@en"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+        ("pt", '<img src="docs/screenshots/branches.png"', "<img", "vitrine-6-imagens@pt"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
         ("en", "$ claude plugin install visual@", "$ claude plugin enable visual@", "start-here-3-entradas@en"),
         ("pt", "$ claude plugin install visual@", "$ claude plugin enable visual@", "start-here-3-entradas@pt"),
         ("en", "**Read plans and diagnoses", "Read plans and diagnoses", "start-here-3-entradas@en"),
@@ -216,10 +216,10 @@ def test_a_vitrine_mostra_exatamente_os_seis_prints_nomeados_nas_duas_linguas():
     """Seis imagens existentes não bastam: um print repetido ou trocado por outro que
     também existe em disco passava calado. O conjunto é fechado e nomeado."""
     casos = [
-        ("en", "docs/screenshots/branches.png", "docs/screenshots/sec.png", "vitrine-conjunto@en"),
-        ("pt", "docs/screenshots/branches.png", "docs/screenshots/sec.png", "vitrine-conjunto@pt"),
-        ("en", "docs/screenshots/archify.png", "docs/screenshots/slides.png", "vitrine-conjunto@en"),
-        ("pt", "docs/screenshots/andamento.png", "docs/screenshots/visual-plan.png", "vitrine-conjunto@pt"),
+        ("en", "docs/screenshots/branches.png", "docs/screenshots/sec.png", "vitrine-conjunto@en"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+        ("pt", "docs/screenshots/branches.png", "docs/screenshots/sec.png", "vitrine-conjunto@pt"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+        ("en", "docs/screenshots/archify.png", "docs/screenshots/slides.png", "vitrine-conjunto@en"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
+        ("pt", "docs/screenshots/andamento.png", "docs/screenshots/visual-plan.png", "vitrine-conjunto@pt"),  # casa-ok: teste deste repositório; o caminho é o dado do caso
     ]
     for lang, de, para, esperado in casos:
         achados = _mutado(lang, de, para)
@@ -228,7 +228,7 @@ def test_a_vitrine_mostra_exatamente_os_seis_prints_nomeados_nas_duas_linguas():
 
 def _sem_card(texto, arquivo):
     """Tira da vitrine o <td> inteiro que mostra o print `arquivo`."""
-    i = texto.index('<img src="docs/screenshots/%s"' % arquivo)
+    i = texto.index('<img src="docs/screenshots/%s"' % arquivo)  # casa-ok: teste deste repositório; o caminho é o dado do caso
     a = texto.rindex("<td ", 0, i)
     b = texto.index("</td>", i) + len("</td>")
     return texto[:a] + texto[b:]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """O carimbo de revisão dos docs autorais aponta para um commit que EXISTE.
 
-Defeito (AUD-C30): docs/constituicao.md e docs/jq-pontos-de-decisao.md levavam no
+Defeito (AUD-C30): docs/constituicao.md e docs/jq-pontos-de-decisao.md levavam no  (casa-ok: o caminho deste repositório é o assunto do teste)
 frontmatter `generated-commit: 47e05c17...`, um commit apagado quando a história do
 repositório foi recriada (2026-07-31). Carimbo que não resolve faz todo mecanismo que
 compara contra ele cair no caminho de partida a frio. O dono re-carimbou em d73095a9;
@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS = ("docs/constituicao.md", "docs/jq-pontos-de-decisao.md")
+DOCS = ("docs/constituicao.md", "docs/jq-pontos-de-decisao.md")  # casa-ok: teste deste repositório; o caminho é o dado do caso
 APAGADO = "47e05c1718f1efec75015dbeb052b61175d91af4"
 
 
@@ -31,7 +31,7 @@ def carimbo(texto):
 
 def commit_existe(sha):
     r = subprocess.run(["git", "-C", RAIZ, "cat-file", "-e", sha + "^{commit}"],
-                       capture_output=True, start_new_session=True)
+                       capture_output=True, start_new_session=True, stdin=subprocess.DEVNULL)
     return r.returncode == 0
 
 

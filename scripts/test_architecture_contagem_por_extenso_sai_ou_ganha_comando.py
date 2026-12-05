@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contagem de estado atual escrita POR EXTENSO em docs/architecture.md sai ou ganha o comando.
+"""Contagem de estado atual escrita POR EXTENSO em docs/architecture.md sai ou ganha o comando.  (casa-ok: o caminho deste repositório é o assunto do teste)
 
 Defeito (AUD-K102): o detector do Artigo 9 (`desacoplamento_check.CONTAGEM`) só casa
 dígito, então "nove plugins", "doze cópias", "**dez** cópias" passavam calados. E um
@@ -58,7 +58,7 @@ class ContagemPorExtensoSaiOuGanhaComando(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertTrue("`%s`" % cmd in t, "comando ausente da doc")
                 r = subprocess.run(["bash", "-c", cmd], cwd=RAIZ, capture_output=True,
-                                   text=True, timeout=30)
+                                   text=True, timeout=30, stdin=subprocess.DEVNULL, start_new_session=True)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertTrue(r.stdout.strip(), "comando não devolveu nada")
 

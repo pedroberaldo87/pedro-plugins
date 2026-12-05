@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Os diagramas de docs/fluxos/ acompanham a doc curada (passo 2b do /doc-touch).
+"""Os diagramas de docs/fluxos/ acompanham a doc curada (passo 2b do /doc-touch).  (casa-ok: o caminho deste repositório é o assunto do teste)
 
 Defeito (AUD-K33/K39): o organismo.html dizia "plugins/ (23)", "23 entradas" e "Marketplace
 público de 23 plugins" enquanto o catálogo tinha 26, e o capítulo 25 de runtime.md
@@ -72,7 +72,7 @@ class DiagramasAcompanhamADoc(unittest.TestCase):
                 faltando.append("%s · %s" % (num, limpo))
         self.assertEqual(faltando, [],
                          "capítulo de runtime.md sem fluxo-<slug>.html com o mesmo título "
-                         "em docs/fluxos/: %r" % faltando)
+                         "em docs/fluxos/: %r" % faltando)  # casa-ok: teste deste repositório; o caminho é o dado do caso
 
     def test_fluxo_de_capitulo_novo_esta_no_indice_do_git(self):
         """O glob acima lê o disco; o CI lê o checkout. Fluxo fora do índice passa aqui e
@@ -87,7 +87,7 @@ class DiagramasAcompanhamADoc(unittest.TestCase):
                 continue
             rel = os.path.relpath(p, RAIZ)
             r = subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=RAIZ,
-                               capture_output=True, text=True, start_new_session=True)
+                               capture_output=True, text=True, start_new_session=True, stdin=subprocess.DEVNULL)
             if r.returncode != 0:
                 fora.append(rel)
         self.assertEqual(fora, [], "fluxo de capítulo de runtime.md fora do índice do git "
