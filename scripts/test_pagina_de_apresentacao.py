@@ -87,7 +87,7 @@ def defeitos(textos, descricao):
         topo = texto.split("\n## ", 1)[0]
         if "](assets/cover.jpg)" not in topo or not os.path.isfile(os.path.join(ROOT, "assets", "cover.jpg")):
             falta.append("capa@" + lang)
-        if "img.shields.io/github/stars/" not in topo:
+        if "img.shields.io/github/actions/workflow/status/" not in topo:
             falta.append("selos@" + lang)
         nav = re.search(r"^\[[^\]]+\]\(#[^)]+\)( · \[[^\]]+\]\(#[^)]+\)){2,}\s*$", topo, re.M)
         if not nav or not all("](%s)" % a in nav.group(0) for a in NAV[lang]):
@@ -95,7 +95,7 @@ def defeitos(textos, descricao):
         if ESTRELA[lang] not in topo:
             falta.append("pedido-de-estrela@" + lang)
         bloco = topo.lstrip().split("</div>", 1)[0] if topo.lstrip().startswith('<div align="center">') else ""
-        if not all(x in bloco for x in ("# pedro-plugins", "img.shields.io/github/stars/", "](%s)" % NAV[lang][0], ESTRELA[lang])):
+        if not all(x in bloco for x in ("# pedro-plugins", "img.shields.io/github/actions/workflow/status/", "](%s)" % NAV[lang][0], ESTRELA[lang])):
             falta.append("topo-centralizado@" + lang)
         if not re.search(r"^### \S", bloco, re.M):
             falta.append("frase-de-impacto@" + lang)
@@ -162,8 +162,8 @@ def test_tirar_cada_item_deixa_vermelho():
     casos = [
         ("en", "](assets/cover.jpg)", "](assets/nada.jpg)", "capa@en"),
         ("pt", "](assets/cover.jpg)", "](assets/nada.jpg)", "capa@pt"),
-        ("en", "img.shields.io/github/stars/", "img.shields.io/x/", "selos@en"),
-        ("pt", "img.shields.io/github/stars/", "img.shields.io/x/", "selos@pt"),
+        ("en", "img.shields.io/github/actions/workflow/status/", "img.shields.io/x/", "selos@en"),
+        ("pt", "img.shields.io/github/actions/workflow/status/", "img.shields.io/x/", "selos@pt"),
         ("en", "[Start here](#start-here) · ", "", "navegacao@en"),
         ("en", "[Showcase](#showcase) · ", "", "navegacao@en"),
         ("pt", "[Vitrine](#vitrine) · ", "", "navegacao@pt"),
@@ -287,7 +287,7 @@ def test_topo_centralizado_com_frase_de_impacto_e_selos_for_the_badge():
         ("en", "### Claude Code that remembers", "Claude Code that remembers", "frase-de-impacto@en"),
         ("pt", "### Claude Code que lembra", "Claude Code que lembra", "frase-de-impacto@pt"),
         ("en", "badge/license-MIT-yellow.svg?style=for-the-badge", "badge/license-MIT-yellow.svg", "selos-for-the-badge@en"),
-        ("pt", "?style=for-the-badge&logo=github", "?logo=github", "selos-for-the-badge@pt"),
+        ("pt", "-blueviolet?style=for-the-badge", "-blueviolet", "selos-for-the-badge@pt"),
     ]
     for lang, de, para, esperado in casos:
         achados = _mutado(lang, de, para)

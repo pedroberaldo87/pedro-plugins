@@ -9,7 +9,6 @@ E paredes de texto no terminal viram páginas que dá para ler.
 
 [English](README.md) · **Português**
 
-[![GitHub stars](https://img.shields.io/github/stars/pedroberaldo87/pedro-plugins?style=for-the-badge&logo=github)](https://github.com/pedroberaldo87/pedro-plugins/stargazers)
 [![portability](https://img.shields.io/github/actions/workflow/status/pedroberaldo87/pedro-plugins/portability.yml?branch=main&style=for-the-badge&label=CI%20macOS%20%C2%B7%20Linux%20%C2%B7%20Windows)](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml)
 ![Roda no Claude Code](https://img.shields.io/badge/roda%20no-Claude%20Code-blueviolet?style=for-the-badge)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-yellow.svg?style=for-the-badge)](LICENSE)

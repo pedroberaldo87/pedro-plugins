@@ -9,7 +9,6 @@ And walls of terminal text turned into pages you can actually read.
 
 **English** · [Português](README.pt-BR.md)
 
-[![GitHub stars](https://img.shields.io/github/stars/pedroberaldo87/pedro-plugins?style=for-the-badge&logo=github)](https://github.com/pedroberaldo87/pedro-plugins/stargazers)
 [![portability](https://img.shields.io/github/actions/workflow/status/pedroberaldo87/pedro-plugins/portability.yml?branch=main&style=for-the-badge&label=CI%20macOS%20%C2%B7%20Linux%20%C2%B7%20Windows)](https://github.com/pedroberaldo87/pedro-plugins/actions/workflows/portability.yml)
 ![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-blueviolet?style=for-the-badge)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg?style=for-the-badge)](LICENSE)

@@ -124,7 +124,7 @@ MUTACOES_EXTRAS = (
         "README.md", "$ claude plugin install visual@", "$ claude plugin enable visual@")),
     # o selo de estrelas do topo perde o estilo for-the-badge (AUD-C92)
     ("test_pagina_de_apresentacao", (
-        "README.md", "?style=for-the-badge&logo=github", "?logo=github")),
+        "README.md", "-blueviolet?style=for-the-badge", "-blueviolet")),
 )
 
 # AUD-C96: os dois testes de re-projeção também mordem em durability.md e no índice.
