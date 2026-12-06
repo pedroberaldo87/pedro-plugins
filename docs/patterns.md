@@ -1,6 +1,6 @@
 ---
-generated: 2026-12-03
-generated-commit: 32bcbfd1
+generated: 2026-12-06
+generated-commit: 73549978
 project: pedro-plugins
 scope:
   - .claude/hooks/release-gate.sh
@@ -70,7 +70,7 @@ verified-by:
   - plugins/handoff/lib/test_handoff_skill.py
   - .claude/hooks/test_release_gate.sh
   - plugins/slides/lib/test_md2deck.py
-doc-sig: pedro-plugins/release-gate.sh@gen=3.8#67fa8cf4
+doc-sig: pedro-plugins/release-gate.sh@gen=3.8#254eb42c
 ---
 
 # Patterns & Gotchas

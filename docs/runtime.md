@@ -1,6 +1,6 @@
 ---
-generated: 2026-12-03
-generated-commit: 32bcbfd1
+generated: 2026-12-06
+generated-commit: 73549978
 project: pedro-plugins
 scope:
   - plugins/project-skills/hooks/sessionstart-doc.sh
@@ -104,7 +104,7 @@ verified-by:
   - plugins/lixeiro/hooks/test_lixeiro_hooks.sh
   - plugins/pr-externo/hooks/test_pr_externo_hook.sh
   - plugins/pr-externo/lib/test_pr_externo.py
-doc-sig: pedro-plugins/sessionstart-doc.sh@gen=3.8#2e78dd59
+doc-sig: pedro-plugins/sessionstart-doc.sh@gen=3.8#7759e101
 
 # Runtime — fluxos ponta-a-ponta
 

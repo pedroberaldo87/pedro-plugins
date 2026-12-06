@@ -1,7 +1,7 @@
 ---
-doc-sig: pedro-plugins/marketplace.json@gen=3.8#dff4c062
-generated: 2026-12-03
-generated-commit: 32bcbfd1
+doc-sig: pedro-plugins/marketplace.json@gen=3.8#a2eb8fd4
+generated: 2026-12-06
+generated-commit: 73549978
 project: pedro-plugins
 scope:
   - .claude-plugin/marketplace.json

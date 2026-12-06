@@ -1,6 +1,6 @@
 ---
-generated: 2026-12-03
-generated-commit: 32bcbfd1
+generated: 2026-12-06
+generated-commit: 73549978
 project: pedro-plugins
 scope:
   - .gitignore
@@ -59,7 +59,7 @@ verified-by:
   - plugins/improve-workflow/lib/test_registro.py
   - plugins/improve-workflow/lib/test_medidor.py
   - plugins/improve-workflow/lib/test_plano_saida.py
-doc-sig: pedro-plugins/.gitignore@gen=3.8#d2d1a08c
+doc-sig: pedro-plugins/.gitignore@gen=3.8#0b26a6a1
 ---
 
 # Data Stores — onde o dado mora
