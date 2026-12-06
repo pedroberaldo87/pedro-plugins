@@ -163,14 +163,14 @@ Regra de desenho por trás [confirmado, comentário em `posttooluse-doc-read.sh`
 
 **Régua que sai dos dois: quando o hook não pode julgar com segurança, nem liberar nem negar é honesto — `ask` é o degrau do meio do `PreToolUse`**, o equivalente do `warn` do scope-cop (§1.4).
 
-**Hooks Python existem, e a lista sai do comando, nunca de um número escrito aqui** [confirmado — `find plugins -path '*/hooks/*' -type f -name '*.py' ! -name 'test_*'` devolve **dois** nesta rodada]:
+**Hooks Python existem, e a lista sai do comando, nunca de um número escrito aqui** [confirmado — `python3 scripts/hook_contract.py --scripts | grep '\.py$'` devolve **dois** em 2026-12-06]. ⚠️ O `find plugins -path '*/hooks/*' -name '*.py'` que esta seção usava conta também as bibliotecas vendoradas em `plugins/visual/hooks/` (`bash_posix.py`, `lar_fingido.py`), que não são hook — quem diz o que é hook é o registro, não a pasta:
 
 ```
 plugins/guardrails/hooks/pretooluse-artefato-regua.py
 plugins/visual/hooks/stop-anuncio-sem-acao.py
 ```
 
-🔴 **Eram cinco até 2026-08-09; os três de `Stop` do `bootstrap` saíram do disco a pedido do dono** (§1.17, §5.6), e com eles saiu a maior parte do que esta seção media. Dos dois que sobraram, o de `Stop` escreve em stderr **só** no caminho que sai 2 — que num `Stop` é o canal que devolve o texto ao modelo; o de `PreToolUse[Edit|Write]` usa o canal estruturado (`permissionDecision:"deny"` no stdout), porque em `PreToolUse` stderr com `exit 0` é mudo. O uso está certo; o que quebra é a **auditoria** deles (§5.3).
+🔴 **Eram cinco até 2026-08-09; os três de `Stop` do `bootstrap` saíram do disco a pedido do dono** (§1.17, §5.6), e com eles saiu a maior parte do que esta seção media. Dos dois que sobraram, o de `Stop` escreve em stderr **só** no caminho que sai 2 — que num `Stop` é o canal que devolve o texto ao modelo; o de `PreToolUse[Edit|Write]` também barra por stderr + `exit 2` (o `return 2` de `main()`, medido como `pyReturn2Main`, §5.4), que em `PreToolUse` é o canal que bloqueia e devolve o texto ao modelo — stderr com `exit 0` seria mudo. O uso está certo; o que quebra é a **auditoria** deles (§5.3).
 
 ### 1.3 Contrato anti-loop: o cap
 
@@ -185,7 +185,13 @@ COUNT=0; [ -f "$COUNT_FILE" ] && COUNT="$(cat "$COUNT_FILE" 2>/dev/null)"
 echo $((COUNT + 1)) > "$COUNT_FILE"
 ```
 
-Nos hooks Python o cap é o mesmo desenho com outra grafia — um arquivo-contador por `sha1(session_id + texto)`. 🔴 **Os dois arquivos que carregavam este trecho literal saíram do disco em 2026-08-09** (§1.2), então o bloco abaixo é **histórico**, não ponteiro; o que sobrevive dele é o desenho, e o parente vivo mais próximo é `plugins/visual/hooks/stop-anuncio-sem-acao.py`, que chaveia o estado por `sha1` do `cwd` em `ANUNCIO_ACAO_STATE` [confirmado, li a linha]:
+Nos hooks Python o cap é o mesmo desenho com outra grafia. O exemplo vivo é `pretooluse-artefato-regua.py`, que ganhou teto em 2026-12-05 [confirmado, li o arquivo]:
+- `TETO_DEVOLUCOES = 3` recusas por sessão, contador em `<tempdir>/claude-artefato-regua/<session_id>.devolucoes`;
+- o `session_id` só vira nome de arquivo se casar `^[A-Za-z0-9_-]{1,128}$` (`SESSAO_OK`);
+- passado o teto a escrita passa com aviso no stderr — *"Trava sem teto prende o agente num laço de reescrita"* (docstring);
+- suíte: `python3 plugins/guardrails/hooks/test_artefato_regua.py` → `27 checks ok, 0 falhas` nesta passada.
+
+A forma antiga era um arquivo-contador por `sha1(session_id + texto)`. 🔴 **Os dois arquivos que carregavam este trecho literal saíram do disco em 2026-08-09** (§1.2), então o bloco abaixo é **histórico**, não ponteiro; o que sobrevive dele é o desenho, e o parente vivo mais próximo é `plugins/visual/hooks/stop-anuncio-sem-acao.py`, que chaveia o estado por `sha1` do `cwd` em `ANUNCIO_ACAO_STATE` [confirmado, li a linha]:
 
 ```python
 MAX_BLOQUEIOS = 2
@@ -570,8 +576,14 @@ Windows, e o programa que a chama não trata a ausência como caso possível.**
   defeito é de LEXICOGRAFIA, não de sistema — um `cwd` de drive reproduz o laço eterno também
   no macOS —, e é isso que o cobrador faz: `scripts/test_hooks_subida_termina.py`, com teto de
   relógio por caso, porque o sintoma é não voltar [confirmado — `8 ok · 0 falha(s)` nesta
-  rodada]. Na mesma rodada o guard passou a tratar `C:/x` e `C:\x` como caminho absoluto
-  (`case … in /*|[A-Za-z]:[/\\]*)`).
+  rodada]. Na mesma rodada o guard passou a tratar `C:/x` e `C:\x` como caminho absoluto:
+  `find_doc_up` segue com `case "$d" in /*|[A-Za-z]:[/\\]*)`, e os testes do destino do `cd`, do
+  token e do laço do monorepo usam `[A-Za-z]:/*`, feitos DEPOIS da troca `\` → `/` (§1.6).
+  E o ponto fixo não basta na raiz do drive: o `dirname` de `C:` é `.`, a pasta do PROCESSO, e
+  subir dali acharia o projeto de quem roda o hook, com chave de sentinel que nunca casa — por
+  isso `find_doc_up` para antes, em `case "$d" in [A-Za-z]:|[A-Za-z]:/) break ;; esac`
+  [confirmado, li o arquivo; cobrado por `scripts/test_sentinel_doc_morde_sem_a_troca_da_barra.py`,
+  que tira esta parada numa cópia e exige a suíte vermelha — `OK` em 2026-12-06].
 
 - 🔴 **Ler texto sem declarar a codificação é apostar no console de quem roda.** O Windows
   abre arquivo em cp1252, e todo acento do repositório chega corrompido — ou estoura. A
@@ -1647,7 +1659,7 @@ A ordem de execução não importa: todos só acumulam em `VIOL`.
 - **I · gerador de página fora da régua de estilo** — roda `python3 scripts/regua_call_check.py --staged`. Arquivo que monta HTML e **não** chama a régua de `_shared/regua_texto.py` é barrado. Mesma regra do H: só o que **este** commit traz, porque os geradores que já estavam fora não podem travar trabalho alheio.
 - **I3 · pilares da revisão** — **novo em 2026-08-28**. Roda `python3 scripts/test_pilares_de_revisao.py` ⇒ `❌ PILARES DA REVISÃO`, com as linhas `FAIL` do próprio cobrador. É o vizinho do **I2** (Artigo 14, `scripts/test_revisao_fecha_por_problema.py`), e a divisão entre os dois é a de sempre por aqui: o I2 barra a frase que autoriza fechar por esforço gasto, o I3 barra motor ou casca de revisão **sem as peças da auditoria externa** — o veredito em schema, a conta dos 100% feita pelo script e não pelo auditor, o isolamento de quem audita e os desfechos declarados. Ele mede TEXTO, como diz a própria docstring: prova que a instrução escrita carrega as peças, não que a execução as obedeceu. Fail-open declarado: sem `scripts/test_pilares_de_revisao.py` o bloco inteiro é pulado (e a ausência sai no `⚠️ NÃO MEDIDO` do R-27).
 - **P · disparo de processo que pode deixar filho para trás** — **novo em 2026-08-08**, e nasceu de uma máquina com **2125 processos `python3` órfãos**. Só quando o commit traz `.py`. Roda `python3 scripts/vazamento_check.py` e barra o disparo sem `stdin=` (o filho herda o terminal e espera para sempre — o teto **não** o alcança, porque ele não estourou) ou sem `start_new_session=` (o teto mata o filho e o **neto** sobrevive). Cobre também o lado Node, por regex: `stdio: 'inherit'`. Isenção: `vaza-ok: <motivo>` na linha. Ver §2.10.
-- **K · número do README contra o repositório** — roda `python3 scripts/readme_counts_check.py` quando o commit toca o README ou uma das fontes que alimentam os números dele. Nasceu com as **cinco** afirmações da vitrine defasadas de uma vez (19→21, 17→19, 46→68, 10→12, 34→54) ⇒ `❌ README DEFASADO`. É a lei do desacoplamento aplicada ao único doc que quem instala lê primeiro: *"plugin novo entra e a prosa fica"*. 🔴 **Nesta rodada ele deixou de conferir só CONTAGEM e passou a conferir NOME**, porque o defeito medido tinha o número certo: o README dizia *"3 desligados"* — contagem correta — listando dois plugins que a receita do `bootstrap` **não** desliga. O cobrador de número passava verde e quem instala ligava o plugin errado. As duas passagens do README que listam os desligados são casadas por regex e comparadas com `_manifest_desligados_nomes()` (lê `enabled` em `plugins/bootstrap/config/manifest.json`), filtrando pelos nomes que existem no catálogo `.claude-plugin/marketplace.json`. Quantas afirmações ele confere hoje sai da própria execução: `python3 scripts/readme_counts_check.py` imprime `README em dia (README.pt-BR.md + README.md) — N afirmação(ões) de contagem conferida(s).` [confirmado — rodado nesta passada, rc=0]. Suíte própria nova: `scripts/test_readme_counts_check.py`, verde nesta rodada. 🔴 **Desde 2026-11-10 são DOIS README** (`README.md` em inglês, o principal, e `README.pt-BR.md`, a tradução — commit `d32a855d`), e o cobrador confere os dois contra os mesmos números (`READMES`): cada afirmação tem `padrao` (português) e `padrao_en` (inglês), porque *"a âncora é a frase, que muda de idioma; o número que ela carrega, não"*. O achado diz em qual arquivo falhou (`<id>@<arquivo>`). O recorte do gate passou a disparar também em commit que toca `README.pt-BR.md`, e dois vizinhos o tratam como espelho: `desacoplamento_check.py:DIRS_ISENTOS` o isenta como o `README.md`, e `anti_slop_inventario.py:FORA` o tira da varredura — *"contá-lo dobraria a dívida sem criar uma fonte nova"*.
+- **K · número do README contra o repositório** — roda `python3 scripts/readme_counts_check.py` quando o commit toca o README ou uma das fontes que alimentam os números dele. Nasceu com as **cinco** afirmações da vitrine defasadas de uma vez (19→21, 17→19, 46→68, 10→12, 34→54) ⇒ `❌ README DEFASADO`. É a lei do desacoplamento aplicada ao único doc que quem instala lê primeiro: *"plugin novo entra e a prosa fica"*. 🔴 **Nesta rodada ele deixou de conferir só CONTAGEM e passou a conferir NOME**, porque o defeito medido tinha o número certo: o README dizia *"3 desligados"* — contagem correta — listando dois plugins que a receita do `bootstrap` **não** desliga. O cobrador de número passava verde e quem instala ligava o plugin errado. As duas passagens do README que listam os desligados são casadas por regex e comparadas com `_manifest_desligados_nomes()` (lê `enabled` em `plugins/bootstrap/config/manifest.json`), filtrando pelos nomes que existem no catálogo `.claude-plugin/marketplace.json`. Quantas afirmações ele confere hoje sai da própria execução: `python3 scripts/readme_counts_check.py` imprime `README em dia (README.pt-BR.md + README.md) — N afirmação(ões) de contagem conferida(s).` [confirmado — rodado nesta passada, rc=0]. Suíte própria nova: `scripts/test_readme_counts_check.py`, verde nesta rodada. 🔴 **Desde 2026-11-10 são DOIS README** (`README.md` em inglês, o principal, e `README.pt-BR.md`, a tradução — commit `d32a855d`), e o cobrador confere os dois contra os mesmos números (`READMES`): cada afirmação tem `padrao` (português) e `padrao_en` (inglês), porque *"a âncora é a frase, que muda de idioma; o número que ela carrega, não"*. O achado diz em qual arquivo falhou (`<id>@<arquivo>`). O recorte do gate passou a disparar também em commit que toca `README.pt-BR.md`, e dois vizinhos o tratam como espelho: `desacoplamento_check.py:DIRS_ISENTOS` o isenta como o `README.md`, e `anti_slop_inventario.py:FORA` o tira da varredura — *"contá-lo dobraria a dívida sem criar uma fonte nova"*. 🔴 **Em 2026-12-05 ele ganhou duas conferências e perdeu um número** [confirmado, li o diff e rodei — `README em dia … 20 afirmação(ões)`, rc=0]: a tabela de *Hooks automáticos* tem cada `Evento×N` comparado com o `hooks/hooks.json` do plugin da linha (`_confere_tabela_de_hooks`, AUD-K99); a frase `N cópias em M pastas de destino` é comparada com o mapa `SPECS` de `sync-shared.sh` (`_vendoring`); e a afirmação `liga-desliga` deixou de carregar o par de números na frase — o README passou a dizer *"todos os plugins do manifest ligados, menos os desligados de fábrica"* e o par sai do comando publicado ao lado.
 - **L · função nova que ninguém invoca** — roda `python3 scripts/fiscal_de_bancada.py --motivo sem-chamador`, só quando o commit traz `.py` (é onde ele lê AST) ⇒ `❌ PEÇA SEM CHAMADOR`. O defeito medido que o gerou: *"de quatro passos reprovados numa rodada, TRÊS tinham código bom — bem escrito, com teste próprio — que nenhum lugar da árvore chamava"*. **Peça que nunca roda não deixa suíte vermelha**, então sem este check o defeito só aparecia na revisão humana. Só o eixo `sem-chamador` entra; `sonda` e `nao-declarado` acusam arquivo não rastreado e travariam trabalho alheio.
 - **M · aviso escrito num canal que todo consumidor descarta** — mesmo cobrador do L, outro motivo (`--motivo aviso-no-vazio`), quando o commit traz `.py`/`.sh` ⇒ `❌ AVISO NO VAZIO`. Nasceu do irmão do defeito do L: a recusa era escrita em stderr e *"TODO caminho que chamava o script fechava a chamada com `2>/dev/null`"* — o aviso existia, tinha teste, e não chegava a ninguém.
 - **N · acoplamento novo entre plugins** — roda `python3 scripts/desacoplamento_check.py` quando o commit traz `.md`/`.sh`/`.py`/`.json`/`.yml` ⇒ `❌ ACOPLAMENTO NOVO`. É o Artigo 9 virando cobrador: plugin que aponta pro irmão **por posição** (`<raiz>/../<irmão>`) quebra na máquina de quem instalou, porque o cache do harness dá pasta própria a cada plugin; e contagem cravada em prosa envelhece sem avisar. ⚠️ **Diferente do H e do I, este NÃO tem `--staged`**: varre todo arquivo rastreado e só reprova achado que está **fora** de `.claude/desacoplamento.baseline.json` — dívida antiga passa, acoplamento novo não.
@@ -1769,21 +1781,25 @@ Sem baseline os achados vivos são quase todos `R6` — a regra de nome recém-n
 
 ### 5.4 O ponto cego atual: o medidor enxerga o Python pela metade
 
-🔴 **O que ele deixa passar hoje é o CAP.** Os dois hooks Python vivos (§1.2) são medidos assim [confirmado — `python3 scripts/hook_contract.py --json` desta rodada, campo `measured`]:
+🔴 **Até 2026-12-05 ele deixava passar o CAP e o `exit 2` de todo hook Python.** Os padrões de cap eram só de shell (`CAP_COUNTER` procurando `-ge …]`), e o `return 2` de dentro de `main()` não contava como bloqueio. Hoje `hook_contract.py` mede as duas coisas em arquivo `.py`, e só nele [confirmado, li as constantes]:
+- **bloqueio** — `_py_blocks`, em duas formas enumeradas e só elas: `sys.exit(2)` literal (`pySysExit2`), ou `return 2` no corpo de `def main()` quando o arquivo termina em `sys.exit(main())` (`pyReturn2Main`). *"`return 2` em outra função não conta — pode ser só um número."*
+- **cap** — `CAP_PY_COUNTER`: `if <contador> >= <CONSTANTE>:`, e é estrito de propósito — a variável tem que se chamar como contador de repetição (`devol`, `tentat`, `recus`, `count`, `conta`, `vezes`) e o limite tem que ser constante em MAIÚSCULAS; *"`if largura >= LIMITE:` não conta"*.
+
+O retrato dos dois hooks Python vivos (§1.2) [confirmado — `python3 scripts/hook_contract.py --json` em 2026-12-06, campo `measure`]:
 
 ```
 plugins/guardrails/hooks/pretooluse-artefato-regua.py
-  blocking: []              informing: []
-  cap: counter 0 · sentinel 0 · session_scoped False
+  blocking: {'pyReturn2Main': 'return 2'}
+  cap: counter 'if devolucoes >= TETO_DEVOLUCOES:' · session_scoped True
   killswitch: 'if os.environ.get("ARTEFATO_REGUA") == "0":'
 
 plugins/visual/hooks/stop-anuncio-sem-acao.py
-  blocking: ['decisionBlock']   informing: []
-  cap: counter 0 · sentinel 0 · session_scoped False
+  blocking: {'decisionBlock': 'print(json.dumps({"decision": "block", ...'}
+  cap: counter [] · sentinel [] · session_scoped False
   killswitch: 'if os.environ.get("ANUNCIO_ACAO") == "0":'
 ```
 
-O `resolve_script` **acha** o arquivo (o regex aceita o comando com o interpretador na frente) e os padrões de kill-switch e de bloqueio já reconhecem grafia Python — mas os de cap continuam shell-shaped, `CAP_COUNTER` procurando `-ge …]` [confirmado, li as constantes]. **Consequência: um hook `.py` que bloqueie sem teto passa pelo check E sem um achado de cap sequer** — é exatamente o que o retrato mostra para o hook de `Stop` do `visual`, que bloqueia por `decisionBlock` com `cap.counter` zerado. É medição ausente, não conformidade.
+⚠️ **O vão que sobra é o do NOME do contador.** O hook de `Stop` do `visual` tem teto (`if n >= MAX_DEVOLUCOES:`), mas a variável se chama `n`, fora do vocabulário do `CAP_PY_COUNTER` — então o medidor o lê como bloqueio sem cap. Não vira achado porque `Stop` é isento da `R1` — o harness já tem teto nativo para ele (`CLAUDE_CODE_STOP_HOOK_BLOCK_CAP`, comentário em `hook_contract.py`); num hook `PreToolUse` o mesmo nome sairia `R1-cap-ausente`, o erro barato da calibração (falso alarme que a conferência derruba), não o caro. Quem cobra que as formas Python não regridam é `scripts/test_hook_contract.py` [confirmado — `OK` nesta passada].
 
 🔴 **E o contrapeso que existia aqui foi embora inteiro.** Até 2026-08-09 o `conformance.py` cobria o vão medindo **execução** em vez de código, com três checagens em cadeia (`check_teto_rodou`, `check_juiz_rodou`, `check_bypass_teto`) que liam os `batidas.log`/`bypass.log` dos hooks de `Stop` do `bootstrap`. Com os hooks removidos, as três saíram junto — `grep -oE '^def check_[a-z_]+' plugins/bootstrap/lib/conformance.py` devolve hoje dez checagens e nenhuma delas [confirmado, rodado nesta passada]. **O ponto cego do medidor ficou sem rede.**
 

@@ -680,9 +680,15 @@ Observações de arquitetura:
   por mecanismo nenhum hoje**; a régua dele vive no output style, cobrada por leitura. Alcance
   da porta é estreito de propósito: doc, código e config ficam fora, *"a régua governa
   artefato de LEITURA, não todo texto do repositório"*. Kill-switch: `ARTEFATO_REGUA=0`
-  (o `REGUA_RELATO=0` virou variável órfã — desliga um hook que não existe). [confirmado —
-  o arquivo da porta existe; `python3 plugins/guardrails/hooks/test_artefato_regua.py` → *"22
-  checks ok, 0 falhas"* neste run]
+  (o `REGUA_RELATO=0` virou variável órfã — desliga um hook que não existe).
+  **Desde 2026-12-05 a porta tem teto**: depois de `TETO_DEVOLUCOES` recusas na mesma sessão
+  a escrita passa, com aviso no stderr — o cabeçalho diz por quê: *"Trava sem teto prende o
+  agente num laço de reescrita"*. O contador é um arquivo por sessão em
+  `tempfile.gettempdir()/claude-artefato-regua/<session_id>.devolucoes`, e `session_id` fora
+  do molde `SESSAO_OK` não conta (a recusa segue sem teto, em vez de cair num arquivo
+  compartilhado). [confirmado — `pretooluse-artefato-regua.py:main`, `_contador`;
+  `python3 plugins/guardrails/hooks/test_artefato_regua.py` → *"27 checks ok, 0 falhas"*
+  neste run]
 - **Os plugins que gateiam o `Agent` não concorrem — respondem a perguntas diferentes.**
   Os dois primeiros estão descritos logo abaixo; o terceiro é o `gauntlet`
   (`pretooluse-gauntlet.sh`), que na v0.3.0 deixou de negar sub-agente em bloco e passou a
@@ -2402,7 +2408,14 @@ Cada uma é uma regra que sobreviveu a um defeito, com o arquivo e o símbolo on
   `exit 2` e não tem teto de devoluções (`R1-cap-ausente`, sob o cabeçalho
   `plugins/ship/hooks/pre-deploy-test-check.sh` do relatório). Está no
   baseline, então não trava commit — mas continua sendo o único hook do repo que pode devolver
-  para sempre.
+  para sempre. O scanner passou a enxergar hook em Python em 2026-12-05: bloqueio é
+  `sys.exit(2)` ou `return 2` dentro de `main()` quando o arquivo termina em
+  `sys.exit(main())` (`hook_contract.py:_py_blocks`), e teto é `if <contador> >= <CONSTANTE>:`
+  (`CAP_PY_COUNTER`, estrito de propósito — *"detectar cap inexistente é o erro CARO"*). Com
+  isso a régua de artefato passou a ser lida como quem **bloqueia**, e o teto novo dela é o
+  que a mantém fora do `R1` [confirmado — `hook_contract.measure` sobre
+  `pretooluse-artefato-regua.py` devolve `blocking: pyReturn2Main` e `cap.counter` na linha
+  do `TETO_DEVOLUCOES`; `python3 scripts/test_hook_contract.py` → `OK` neste run].
 - ⚠️ **`pi-plugins/` no disco, untracked e gitignorado** (`.gitignore:71`). Não é fonte de nada;
   quem der `grep` na raiz do repo vai encontrar código duplicado que não é distribuído.
 - ⚠️ **A atribuição de terceiro do `archify` não está mais em lugar nenhum rastreável.**
@@ -2458,7 +2471,7 @@ $ bash scripts/sync-shared.sh --check                    →  OK: cópias vendor
 $ python3 _shared/test_regua_texto.py                    →  71 passou · 0 falhou
 $ python3 scripts/test_regua_call_check.py               →  20 asserts ok ✓ (0 gerador fora da régua hoje)
 $ python3 plugins/visual/lib/test_regua_audit.py         →  OK
-$ python3 plugins/guardrails/hooks/test_artefato_regua.py →  22 checks ok, 0 falhas
+$ python3 plugins/guardrails/hooks/test_artefato_regua.py →  27 checks ok, 0 falhas
 $ python3 _shared/r8_tiers.py check                      →  OK: R8 servido de _shared/r8-tiers.json
 ```
 

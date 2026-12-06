@@ -46,6 +46,7 @@ scope:
   - plugins/pr-externo/lib/pr_externo.py
   - plugins/pr-externo/hooks/pretooluse-barra-pr-externo.sh
   - plugins/dual-git/lib/estacionar.sh
+  - plugins/guardrails/hooks/pretooluse-artefato-regua.py
 verified-by:
   - plugins/project-skills/lib/test_plan_state.py
   - plugins/project-skills/lib/test_cobertura.py
@@ -834,23 +835,26 @@ frente    objeto {branch, worktree} · a branch e a árvore em que este plano é
   ```bash
   python3 -c "import json;d=json.load(open('.claude/hook-contract.baseline.json'));\
   print({k:(len(v) if isinstance(v,list) else v) for k,v in d.items()})"
-  # {'entries': 56, 'scripts': 43, 'findings': 45, 'measured': 56}
+  # {'entries': 54, 'scripts': 41, 'findings': 42, 'measured': 54}   (medido em 2026-12-06)
   ```
 
   ⚠️ **`entries` > `scripts` porque um mesmo script é registrado em mais de um evento** — contar entradas como "quantos hooks eu tenho" infla, do mesmo jeito que contar chaves do `manifest.json` como "quantos arquivos" (A3).
-- ⚠️ **`findings` não é "o que está errado hoje" — é o que foi CONGELADO como aceito.** As 45 linhas são o retrato refeito em 2026-08-09, e a maioria esmagadora é da régua de nome de hook (`R6-nome-fora-do-molde`, `R6-nome-verbo-errado`, `R6-nome-evento-errado`), com uma `R1-cap-ausente` e duas `R5-sem-failopen`. Por sev, `high` domina. Os números saem do arquivo, nunca de uma contagem escrita aqui: [confirmado]
+- ⚠️ **`findings` não é "o que está errado hoje" — é o que foi CONGELADO como aceito.** As linhas são o retrato congelado em 2026-08-09 (com uma mensagem regravada em 2026-12-05, abaixo), e a maioria esmagadora é da régua de nome de hook (`R6-nome-fora-do-molde`, `R6-nome-verbo-errado`, `R6-nome-evento-errado`), com uma `R1-cap-ausente` e duas `R5-sem-failopen`. Por sev, `high` domina. Os números saem do arquivo, nunca de uma contagem escrita aqui: [confirmado]
 
   ```bash
   python3 -c "import json,collections;d=json.load(open('.claude/hook-contract.baseline.json'));\
   print(collections.Counter(f['rule'] for f in d['findings']), collections.Counter(f['sev'] for f in d['findings']))"
   ```
 
-  É por isso que o gate segue verde com 45 achados dentro do baseline: `--baseline … --fail-on high` fecha com *"Nenhum achado. Todos os hooks batem com o contrato."* e sai 0 nesta rodada. [confirmado — comando rodado]
+  ⚠️ **O retrato e a medida ao vivo não contam a mesma coisa hoje:** a medida ao vivo (`python3 scripts/hook_contract.py --json`, mesmo one-liner) mede dois scripts que o retrato não tem — a trava do `pr-externo` e o aviso de `SessionStart` do `dual-git`. Como nenhum dos dois traz achado `high` novo, o gate não acusa. [confirmado — conjunto `measured[].script` comparado nos dois lados em 2026-12-06]
+
+  É por isso que o gate segue verde com os achados do baseline: `--baseline … --fail-on high` fecha com *"Nenhum achado. Todos os hooks batem com o contrato."* e sai 0 nesta rodada. [confirmado — comando rodado]
 - ⚠️ **Não há mais chave `root`.** Ela gravava o caminho absoluto da máquina que mediu — metadado de proveniência que não serve a quem instala e que sujava um repositório público. Sem ela, o retrato viaja e outra máquina reproduz a comparação. [confirmado: `grep -c '/Users/'` no arquivo devolve 0]
 - **O que o script mede** (`scripts/hook_contract.py`, cabeçalho): as 5 propriedades que separam um gate saudável de um que trava ou se desliga sozinho — canal de saída, cap anti-loop escopado por sessão, kill-switch, binário fixo, fail-open. O aviso do próprio arquivo: *"Isto é grep sofisticado, não verdade."* Por isso a saída traz sempre a linha e o trecho que dispararam o achado.
+- **Desde 2026-12-05 ele também lê hook escrito em Python**, e só em formas enumeradas. Bloqueio é `sys.exit(2)` literal, ou `return 2` dentro de `def main()` quando o arquivo termina em `sys.exit(main())` (`_py_blocks`). Teto é `if <contador> >= <CONSTANTE>:`, com o contador nomeado como repetição (`devol`, `tentat`, `recus`, `count`, `conta`, `vezes`) e o limite em maiúsculas (`CAP_PY_COUNTER`). A regra é estrita de propósito: enxergar teto onde não há é o erro caro. [confirmado — `scripts/hook_contract.py`; na medida ao vivo, `pretooluse-artefato-regua.py` sai com `pyReturn2Main` e com o teto na linha `if devolucoes >= TETO_DEVOLUCOES:`]
 - **Natureza: RECONSTRUÍVEL, mas com JULGAMENTO embutido.** Regerar é um comando; o que **não** se regenera é quais achados foram aceitos — essa parte vive em prosa (`patterns.md`, "As isenções"). O JSON é o estado, o `patterns.md` é o porquê.
-- **Quem lê:** o check E do `.claude/hooks/release-gate.sh` (linhas 99-107), via `--baseline`, barrando só o que **piorou**. Costura confirmada nos dois lados. [confirmado]
-- **Refeito em 2026-08-09** (`git log -1 -- .claude/hook-contract.baseline.json` → `aa42385`), e é o mesmo `--baseline … --fail-on high` que a esteira `portability.yml` roda nos três sistemas.
+- **Quem lê:** o check E do `.claude/hooks/release-gate.sh` (bloco aberto por `# E · contrato dos hooks`), via `--baseline`, barrando só o que **piorou**. Costura confirmada nos dois lados. [confirmado]
+- **Congelado em 2026-08-09; o último toque foi em 2026-12-05** (`git log -1 --format='%h %ad' --date=short -- .claude/hook-contract.baseline.json` → `ab4beb79 2026-12-05`). Esse toque regravou uma mensagem só: o achado de nome do `pretooluse-artefato-regua.py` passou de *"só avisa"* para *"bloqueia"*, porque o script agora enxerga o bloqueio em Python. O `aa42385` que esta linha citava não resolve mais (`git cat-file -t aa42385` → `Not a valid object name`). É o mesmo `--baseline … --fail-on high` que a esteira `portability.yml` roda nos três sistemas.
 - **Nenhum hook o reescreve sozinho, de propósito** — baseline que se auto-atualiza aceita silenciosamente qualquer regressão.
 
 ### A5a · `.claude/stop-budget.baseline.json` — o retrato do CUSTO do fim de turno
@@ -1014,6 +1018,7 @@ As famílias vivas que este doc acompanha (não é lista exaustiva — a varredu
   - Desde 2026-09-28 há `claude-plan-brief-*`, na mesma chave: o `cksum` do último resumo impresso. Resumo igual ao anterior → o Stop cala. [confirmado — `stop-plan-status.sh`, `test_plan_hooks.sh`]
   - ⚠️ **Uma quarta entrou em 2026-08-03, e ela é de outra natureza: guarda CONTEÚDO, não um sim/não.** `claude-plan-sessao-<uid>-<sid>-<sha1(abspath do dir)[:12]>` guarda **o id do plano** que aquela sessão escreveu por último, e é o que faz o fim de turno mostrar a frente certa num projeto com sessões paralelas. Quem grava é `plan_state.py:save()` — todo caminho de escrita de plano passa por ali —, e quem lê é o `brief`, pela **mesma** função de chave (`_sentinel_sessao`). ⚠️ Note que a chave dela usa `sha1` do path absoluto, e as três acima usam `cksum` calculado pelo shell: são esquemas diferentes de propósito, porque a nova é calculada **só em Python**, nos dois lados. Misturar os dois é que reintroduziria a divergência. [confirmado — `plan_state.py:_sentinel_sessao`, e `python3 plugins/project-skills/lib/test_plan_state.py`] Desde 2026-11 ela é gravada por `escrita_segura.py:grava_texto_seguro` com modo `0600`: o diretório temporário é compartilhado, e outro usuário poderia plantar um symlink nesse nome previsível — o gravador recusa o link e a marca simplesmente não sai (`plan_state.py:_marca_sessao`). A pasta é a de `tempfile.gettempdir()`, não `/tmp` cravado. [confirmado]
 - **pr-externo** — `${TMPDIR:-/tmp}/pr-externo-<session_id>-<cksum do motivo>.count`, o teto de devoluções da trava (`MAX_BLOQUEIOS=2` em `pretooluse-barra-pr-externo.sh`): passado o teto ela para de barrar e entrega a decisão ao usuário. Motivo novo zera a conta, porque a chave inclui o motivo. ⚠️ **Sem `session_id` a chave vira o literal `sem-sessao`** — o hook não tem o ramo `payload sem sessão: liberado` que a regra acima pede, então payloads sem id compartilham o contador. Sem poda. [confirmado — `pretooluse-barra-pr-externo.sh`]
+- **régua de artefato do guardrails** (entrou em 2026-12-05, e é Python — a varredura em `*.sh` acima não a acha) — `<tempfile.gettempdir()>/claude-artefato-regua/<session_id>.devolucoes`, um número: quantas vezes a trava já recusou escrita nesta sessão. Ao chegar em `TETO_DEVOLUCOES` (3, em `pretooluse-artefato-regua.py`) a escrita passa com aviso, em vez de prender o agente num laço de reescrita. Só conta quando o `session_id` casa `^[A-Za-z0-9_-]{1,128}$`. ⚠️ **Sem id válido ela não grava nada e continua recusando, sem teto** — é o lado oposto do `pr-externo`: em vez de dividir o contador entre sessões, fica sem contador. Escrita e leitura falhas valem zero (fail-open). Sem poda. [confirmado — `pretooluse-artefato-regua.py:_contador`/`main`, e `plugins/guardrails/hooks/test_artefato_regua.py`]
 - **handoff / ata** — `~/.claude/handoff/claude-ata-session-<h>` (0600, pasta 0700; o leitor recusa dono diferente, escrita de grupo/outros e transcript fora de `projects/`), `/tmp/claude-handoff-target-<sid>`, `/tmp/claude-ata-gate-ok-<h>`.
 
 Efêmeras por definição. Nenhuma delas é entrada de nada — reconstroem-se sozinhas na sessão seguinte.
@@ -1119,7 +1124,7 @@ plugins/bootstrap/config/manifest.json  regenerado no SessionStart, MENOS as cha
 
 ## Pendências
 
-1. ✅ **Resolvida: o baseline dos hooks (A5) foi refeito e voltou a viajar.** Ele é rastreado (perdeu a chave `root`, que prendia o retrato a uma máquina) e o congelamento é de 2026-08-09 (`aa42385`). O que sobra de decisão é o conteúdo dele: **45 achados congelados como aceitos**, quase todos da régua de nome de hook — enquanto estiverem no baseline, o check E não os cobra de ninguém.
+1. ✅ **Resolvida: o baseline dos hooks (A5) foi refeito e voltou a viajar.** Ele é rastreado (perdeu a chave `root`, que prendia o retrato a uma máquina) e o congelamento é de 2026-08-09 (o hash daquela data não resolve mais depois da reescrita do histórico). O que sobra de decisão é o conteúdo dele: **os achados congelados como aceitos** (quantos: `python3 -c "import json;print(len(json.load(open('.claude/hook-contract.baseline.json'))['findings']))"`), quase todos da régua de nome de hook — enquanto estiverem no baseline, o check E não os cobra de ninguém.
 2. **As 6 tags `archive/*` apontam para história órfã e não existem no remote.** Decidir se são empurradas (dando ao remote novo a rede antiga) ou descartadas junto com a história velha. Hoje elas resgatam branch só neste clone.
 3. **Comentários de código afirmam versionamento que o `.gitignore` desmente** — `journal.py` ("versionado — é o veículo do conhecimento", e desde 2026-11 também os comentários de `_SHA_RE`, `save_ledger`, do sal e do texto do journal — `grep -n -i versionado plugins/project-skills/lib/journal.py`) e `plan_state.py` ("VERSIONADO no git de propósito"). Quem ler o código antes do `.gitignore` conclui que há backup onde não há.
 4. **`askq-humanize.sh` e `scope-cop.sh` resolvem a MESMA pasta por expressões diferentes.** Invisível aqui (`CLAUDE_CONFIG_DIR` unset), divergente em qualquer máquina que a sete.
